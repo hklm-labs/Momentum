@@ -440,8 +440,17 @@ def main(page: ft.Page):
             tsk.tasks.sort(key=lambda x:(x.is_done, datetime.datetime.strptime(x.task_date, "%Y-%m-%d").date()), reverse=True)
         elif current_sort['value'] == "اولویت":
             pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
-            tsk.tasks.sort(key=lambda x: pio_order.get(x.is_done, x.task_pio))
+            tsk.tasks.sort(key=lambda x: (x.is_done, pio_order.get(x.task_pio, 4)))
+        today_str = datetime.date.today().strftime("%Y-%m-%d")
         for task in tsk.tasks:
+            if filters['hide_done'] and task.is_done:
+                continue
+            if filters['alarm'] and task.task_time == 'ساعتی انتخاب نشده':
+                continue
+            if filters['high'] and task.task_pio != 'بالا':
+                continue
+            if filters['today_only'] and task.task_date != today_str:
+                continue
             if search_query and search_query not in task.task_name.lower():
                 continue
             pio_color = 'red' if task.task_pio == 'بالا' else 'orange' if task.task_pio == 'متوسط' else 'green'
@@ -478,14 +487,14 @@ def main(page: ft.Page):
                     tsk.xp += xp_amount
                     if tsk.streak_count >= old_streak:
                         try:
-                           page.run_task(haptic.light_impact)
+                           page.run_task(haptic.medium_impact)
                         except:
                             pass
                 else:
                     tsk.xp = max(0, tsk.xp - xp_amount)
                 tsk.save_task_to_json()
                 content_area.content = ft.Column(
-                    controls=[create_streak_dashboard(tsk), search_sec, task_container],
+                    controls=[create_streak_dashboard(tsk), search_sec, filter_row, task_container],
                     expand=True,
                     spacing=10
                 )
@@ -826,7 +835,54 @@ def main(page: ft.Page):
         expand=True,
         on_change=lambda e: trigger_search()
     )
-
+    filters = {
+        'hide_done': False,
+        'today_only': False,
+        'high': False,
+        'alarm': False,
+    }
+    def filter_chips():
+        def on_chip_click(e, key):
+            filters[key] = e.control.selected
+            update_task_view()
+        return ft.Row(
+            controls = [
+                ft.Chip(
+                    ft.Text("پنهان کردن تکمیل شده‌ها", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+                    leading=ft.Icon(ft.Icons.VISIBILITY_OFF_OUTLINED, size=16, color="#7C4DFF"),
+                    selected = filters['hide_done'],
+                    on_select = lambda e: on_chip_click(e, 'hide_done'),
+                    bgcolor = ft.Colors.SURFACE_CONTAINER_HIGH,
+                    shape=ft.RoundedRectangleBorder(radius=15)
+                ),
+                ft.Chip(
+                    ft.Text("کارهای امروز", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+                    leading=ft.Icon(ft.Icons.TODAY_OUTLINED, size=16, color="#7C4DFF"),
+                    selected = filters['today_only'],
+                    on_select = lambda e: on_chip_click(e, 'today_only'),
+                    bgcolor = ft.Colors.SURFACE_CONTAINER_HIGH,
+                    shape = ft.RoundedRectangleBorder(radius=15)
+                ),
+                ft.Chip(
+                    ft.Text("اولویت بالا", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+                    leading=ft.Icon(ft.Icons.CIRCLE_ROUNDED, size=16, color="red"),
+                    selected=filters['high'],
+                    on_select=lambda e: on_chip_click(e, 'high'),
+                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                    shape=ft.RoundedRectangleBorder(radius=15)
+                ),
+                ft.Chip(
+                    ft.Text("آلارم دار", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+                    leading=ft.Icon(ft.Icons.ALARM_OUTLINED, size=16, color="#7C4DFF"),
+                    selected=filters['alarm'],
+                    on_select=lambda e: on_chip_click(e, 'alarm'),
+                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                    shape=ft.RoundedRectangleBorder(radius=15)
+                )
+            ],
+            scroll=ft.ScrollMode.AUTO
+        )
+    filter_row = filter_chips()
     search_sec = ft.Container(
         content=ft.Row(
             controls=[
@@ -880,7 +936,7 @@ def main(page: ft.Page):
     content_area = ft.Container(
         content=ft.Column(
             controls = [
-                create_streak_dashboard(tsk), search_sec, task_container
+                create_streak_dashboard(tsk), search_sec, filter_row, task_container
             ],
             spacing = 10,
             expand = True
@@ -892,7 +948,7 @@ def main(page: ft.Page):
         index = e.control.selected_index
         if index == 1:
             content_area.content = ft.Column(
-                controls=[create_streak_dashboard(tsk), search_sec, task_container],
+                controls=[create_streak_dashboard(tsk), search_sec, filter_row, task_container],
                 expand=True,
                 spacing=10
             )
@@ -900,6 +956,7 @@ def main(page: ft.Page):
             header.visible = True
             update_task_view()
         elif index == 0:
+
             content_area.content = settings_view(page, app_core=tsk)
             page.floating_action_button.visible = False
             header.visible = False
