@@ -451,6 +451,8 @@ def main(page: ft.Page):
                 continue
             if filters['today_only'] and task.task_date != today_str:
                 continue
+            if filters['custom_date'] and task.task_date != filters['custom_date']:
+                continue
             if search_query and search_query not in task.task_name.lower():
                 continue
             pio_color = 'red' if task.task_pio == 'بالا' else 'orange' if task.task_pio == 'متوسط' else 'green'
@@ -840,7 +842,58 @@ def main(page: ft.Page):
         'today_only': False,
         'high': False,
         'alarm': False,
+        'custom_date': None
     }
+    filters = {
+        'hide_done': False,
+        'today_only': False,
+        'high': False,
+        'alarm': False,
+        'custom_date': None
+    }
+    date_chip_text = ft.Text(
+        filters['custom_date'] if filters['custom_date'] else "انتخاب تاریخ خاص",
+        size=11,
+        color=ft.Colors.ON_SURFACE_VARIANT
+    )
+
+    filter_date_picker = ft.DatePicker()
+    page.overlay.append(filter_date_picker)
+
+    def open_filter_date_picker(e):
+        def on_filter_date_selected(e_date):
+            if filter_date_picker.value:
+                corrected_date = filter_date_picker.value + timedelta(days=1)
+                selected_str = str(corrected_date).split()[0]
+                filters['custom_date'] = selected_str
+                date_chip_text.value = selected_str
+                date_filter_chip.selected = True
+                update_task_view()
+                page.update()
+
+        filter_date_picker.on_change = on_filter_date_selected
+        filter_date_picker.open = True
+        page.update()
+
+    def clear_or_open_date_picker(e):
+        if filters['custom_date'] is not None:
+            filters['custom_date'] = None
+            date_chip_text.value = "انتخاب تاریخ خاص"
+            date_filter_chip.selected = False
+            update_task_view()
+            page.update()
+        else:
+            open_filter_date_picker(e)
+
+    date_filter_chip = ft.Chip(
+        label=date_chip_text,
+        leading=ft.Icon(ft.Icons.CALENDAR_MONTH_OUTLINED, size=16, color="#7C4DFF"),
+        selected=filters['custom_date'] is not None,
+        on_select=clear_or_open_date_picker,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+        shape=ft.RoundedRectangleBorder(radius=15)
+    )
+
     def filter_chips():
         def on_chip_click(e, key):
             filters[key] = e.control.selected
@@ -876,6 +929,14 @@ def main(page: ft.Page):
                     leading=ft.Icon(ft.Icons.ALARM_OUTLINED, size=16, color="#7C4DFF"),
                     selected=filters['alarm'],
                     on_select=lambda e: on_chip_click(e, 'alarm'),
+                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                    shape=ft.RoundedRectangleBorder(radius=15)
+                ),
+                ft.Chip(
+                    date_chip_text,
+                    leading=ft.Icon(ft.Icons.CALENDAR_MONTH_OUTLINED, size=16, color="#7C4DFF"),
+                    selected=filters['custom_date'] is not None,
+                    on_select=clear_or_open_date_picker,
                     bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
                     shape=ft.RoundedRectangleBorder(radius=15)
                 )
