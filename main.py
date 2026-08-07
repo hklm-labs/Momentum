@@ -382,6 +382,7 @@ def main(page: ft.Page):
         'Vazir': "Vazir-Medium.ttf"
     }
     page.theme = ft.Theme(font_family='Vazir')
+    haptic = ft.HapticFeedback()
     selected_date = {'value': 'تاریخ'}
     selected_time = {'value': 'ساعت'}
     selected_date_button = None
@@ -434,12 +435,12 @@ def main(page: ft.Page):
         task_container.controls.clear()
         search_query = search_input.value.strip().lower() if 'search_input' in locals() or globals() else ""
         if current_sort['value'] == "الفبا":
-            tsk.tasks.sort(key=lambda x: x.task_name)
+            tsk.tasks.sort(key=lambda x: (x.is_done, x.task_name))
         elif current_sort['value'] == 'تاریخ':
-            tsk.tasks.sort(key=lambda x: x.task_date if x.task_date != 'تاریخ' else '9999-12-31')
+            tsk.tasks.sort(key=lambda x:(x.is_done, x.task_date if x.task_date != 'تاریخ' else '9999-12-31'))
         elif current_sort['value'] == "اولویت":
             pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
-            tsk.tasks.sort(key=lambda x: pio_order.get(x.task_pio, 4))
+            tsk.tasks.sort(key=lambda x: pio_order.get(x.is_done, x.task_pio))
         for task in tsk.tasks:
             if search_query and search_query not in task.task_name.lower():
                 continue
@@ -477,7 +478,7 @@ def main(page: ft.Page):
                     tsk.xp += xp_amount
                     if tsk.streak_count >= old_streak:
                         try:
-                            page.run_vibration(duration = 1000)
+                           page.run_task(haptic.light_impact)
                         except:
                             pass
                 else:
