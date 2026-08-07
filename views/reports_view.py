@@ -1,5 +1,5 @@
 import flet as ft
-
+import datetime
 def reports_view(page: ft.Page, app_core):
     header = ft.Container(
         content=ft.Row(
@@ -27,6 +27,23 @@ def reports_view(page: ft.Page, app_core):
         else:
             progress_ratio = 0.0
         progress_percentage = int(progress_ratio * 100)
+        def real_stats():
+            today = datetime.date.today()
+            current_month = today.month
+            current_year = today.year
+            completed_this_month = []
+            for task in tsk.tasks:
+                if task.is_done == True:
+                    try:
+                        task_date = datetime.datetime.strptime(task.task_date, "%Y-%m-%d").date()
+                        if task_date.month == current_month and task_date.year == current_year:
+                            completed_this_month.append(task)
+                    except (ValueError, AttributeError):
+                        continue
+            return completed_this_month
+        monthly_tasks = real_stats()
+        monthly_count = len(monthly_tasks)
+
         def stat_item(icon , icon_color, value, label):
             return ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -220,7 +237,7 @@ def reports_view(page: ft.Page, app_core):
         def weekly_report(text, progress, tasks_done):
             bar_height = 70
             bar_width = 22
-            min_fill = 6  # حتی وقتی progress صفره یه کم نمایش داده بشه
+            min_fill = 6
 
             fill_height = max(bar_height * min(max(progress, 0), 1), min_fill)
 
@@ -356,6 +373,9 @@ def reports_view(page: ft.Page, app_core):
                 border_radius = 14,
                 border =ft.Border.all(1.2, ft.Colors.GREY),
             )
+        total_tasks = len(tsk.tasks)
+        total_completed = sum(1 for t in tsk.tasks if t.is_done)
+        total_pending = total_tasks - total_completed
         card_5 = ft.Container(
             padding=18,
             border_radius=20,
@@ -378,10 +398,10 @@ def reports_view(page: ft.Page, app_core):
                     ),
                     ft.Row(
                         controls = [
-                            all_stats(15, ft.Icons.CALENDAR_MONTH_ROUNDED, ft.Colors.BLUE, "این ماه"),
-                            all_stats(22, ft.Icons.ALARM_ROUNDED, ft.Colors.ORANGE, "در انتظار"),
-                            all_stats(12, ft.Icons.CHECK_CIRCLE_ROUNDED, "#7C4DFF", "انجام شده"),
-                            all_stats(90, ft.Icons.CHECK_CIRCLE_ROUNDED, ft.Colors.GREEN, "کل تسکها")
+                            all_stats(monthly_count, ft.Icons.CALENDAR_MONTH_ROUNDED, ft.Colors.BLUE, "این ماه"),
+                            all_stats(total_pending, ft.Icons.ALARM_ROUNDED, ft.Colors.ORANGE, "در انتظار"),
+                            all_stats(total_completed, ft.Icons.CHECK_CIRCLE_ROUNDED, "#7C4DFF", "انجام شده"),
+                            all_stats(total_tasks, ft.Icons.CHECK_CIRCLE_ROUNDED, ft.Colors.GREEN, "کل تسکها")
                         ],
                         expand = True,
                         alignment = ft.MainAxisAlignment.SPACE_EVENLY

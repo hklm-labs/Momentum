@@ -437,7 +437,7 @@ def main(page: ft.Page):
         if current_sort['value'] == "الفبا":
             tsk.tasks.sort(key=lambda x: (x.is_done, x.task_name))
         elif current_sort['value'] == 'تاریخ':
-            tsk.tasks.sort(key=lambda x:(x.is_done, x.task_date if x.task_date != 'تاریخ' else '9999-12-31'))
+            tsk.tasks.sort(key=lambda x:(x.is_done, datetime.datetime.strptime(x.task_date, "%Y-%m-%d").date()), reverse=True)
         elif current_sort['value'] == "اولویت":
             pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
             tsk.tasks.sort(key=lambda x: pio_order.get(x.is_done, x.task_pio))
