@@ -1,0 +1,951 @@
+import flet as ft
+from datetime import timedelta
+import datetime
+import json
+import os
+from views.settings_view import settings_view
+from views.reports_view import reports_view
+class Task:
+    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False):
+        self.task_id = task_id
+        self.task_name = task_name
+        self.task_date = task_date
+        self.task_time = task_time
+        self.task_pio = task_pio
+        self.task_owner = task_owner
+        self.is_done = is_done
+
+    def show(self):
+        print(self.task_name, self.task_pio, self.task_owner, self.is_done)
+
+class App:
+    def load_tasks_from_json(self):
+        if os.path.exists(self.file_path):
+            try:
+                with open(self.file_path, 'r', encoding='utf-8') as json_file:
+                    data = json.load(json_file)
+                    self.tasks = []
+                    for item in data.get('tasks', []):
+                        task = Task(
+                            task_date=item['task_date'],
+                            task_time=item.get('task_time', "ساعتی انتخاب نشده"),
+                            task_id=item['task_id'],
+                            task_name=item['task_name'],
+                            task_pio=item['task_pio'],
+                            task_owner=item['task_owner'],
+                            is_done=item["is_done"]
+                        )
+                        self.tasks.append(task)
+                    self.task_id = data.get('max_id', 0) + 1
+                    stats = data.get('user_stats', {})
+                    self.xp = stats.get('xp', 0)
+                    self.streak_count = stats.get('streak', 0)
+                    self.last_done_date = stats.get('last_done_date', "")
+            except Exception as e:
+                print(f"Error loading the JSON file {e}")
+
+    def save_task_to_json(self):
+        try:
+            tasks_list = []
+            max_id = 0
+            for task in self.tasks:
+                if task.task_id > max_id:
+                    max_id = task.task_id
+                tasks_list.append({
+                    'task_id': task.task_id,
+                    'task_name': task.task_name,
+                    'task_pio': task.task_pio,
+                    'task_owner': task.task_owner,
+                    'is_done': task.is_done,
+                    'task_time': task.task_time,
+                    'task_date': task.task_date,
+                })
+            final_data = {
+                'tasks': tasks_list,
+                'max_id': max_id,
+                'user_stats':{
+                    "xp": self.xp,
+                    'streak': self.streak_count,
+                    'last_done_date': self.last_done_date,
+                }
+            }
+            with open(self.file_path, 'w', encoding='utf-8') as file:
+                json.dump(final_data, file, ensure_ascii=False, indent=4)
+        except Exception as e:
+            print(f"Error saving the JSON file {e}")
+
+    def __init__(self):
+        self.file_path = "tasks.json"
+        self.tasks = []
+        self.task_id = 1
+        self.xp =0
+        self.streak_count = 0
+        self.last_done_date = ""
+        self.streak_burned = False
+        self.load_tasks_from_json()
+
+    def show_tasks(self):
+        if not self.tasks:
+            print("task list empty!")
+            return
+        for task in self.tasks:
+            task.show()
+
+    def add_task(self, name, pio, owner, date, time):
+        new_task = Task(date, time, self.task_id, name, pio, owner)
+        self.tasks.append(new_task)
+        self.task_id += 1
+        self.save_task_to_json()
+
+    def complete_task(self, task_id):
+        for task in self.tasks:
+            if task.task_id == task_id:
+                task.is_done = True
+                self.save_task_to_json()
+                return
+        print("cant find it")
+
+    def delete_task(self, task_id):
+        for task in self.tasks:
+            if task.task_id == task_id:
+                self.tasks.remove(task)
+                self.save_task_to_json()
+
+    def clear_tasks(self):
+        self.tasks.clear()
+        self.task_id = 1
+        self.save_task_to_json()
+
+    def update_streak_logic(self, is_done):
+        today = datetime.date.today()
+        today_str = str(today)
+        yesterday_str = today - datetime.timedelta(days=1)
+
+        yesterday = today - datetime.timedelta(days=1)
+        yesterday_str = str(yesterday)
+        if is_done:
+            if self.last_done_date == today_str:
+                return
+            elif self.last_done_date == yesterday_str:
+                self.streak_count += 1
+            else:
+                self.streak_count = 1
+            self.last_done_date = today_str
+        else:
+            has_other_done_today = any(
+                t.is_done and t.task_date == today_str for t in self.tasks
+            )
+            if not has_other_done_today:
+                self.streak_count = max(0, self.streak_count - 1)
+                self.last_done_date = yesterday_str
+        self.save_task_to_json()
+
+    def check_and_reset_streak(self):
+        today = datetime.date.today()
+        today_str = str(today)
+
+        yesterday = today - datetime.timedelta(days=1)
+        yesterday_str = str(yesterday)
+
+        if self.last_done_date != "":
+            if self.last_done_date != yesterday_str and self.last_done_date != today_str:
+                self.streak_count = 0
+                self.streak_burned = True
+                self.save_task_to_json()
+    def get_completed_weekdays(self):
+        today = datetime.date.today()
+        today_weekday = today.weekday()
+        days_since_saturday = (today_weekday - 5) %7
+        saturday_of_this_week = today - datetime.timedelta(days=days_since_saturday)
+        current_week_dates = []
+        for i in range(7):
+            date_of_day = saturday_of_this_week + datetime.timedelta(days=i)
+            current_week_dates.append(str(date_of_day))
+        completed_indexes = set()
+
+        for task in self.tasks:
+            if task.is_done and task.task_date in current_week_dates:
+                try:
+                    task_date_obj = datetime.datetime.strptime(task.task_date, "%Y-%m-%d").date()
+                    completed_indexes.add(task_date_obj.weekday())
+                except ValueError:
+                    continue
+        return list(completed_indexes)
+    def get_today_completed_count(self):
+        today = str(datetime.date.today())
+        return sum(1 for t in self.tasks if t.is_done and t.task_date == today)
+    def get_today_remaining_count(self):
+        today = str(datetime.date.today())
+        return sum(1 for t in self.tasks if not t.is_done and t.task_date == today)
+    def get_active_streak_weekdays(self):
+        today = datetime.date.today()
+        today_weekday = datetime.date.today().weekday()
+
+        days_since_saturday = (today_weekday - 5) % 7
+        saturday_of_this_week = today - datetime.timedelta(days=days_since_saturday)
+
+        week_dates_by_index = {}
+        for i in range(7):
+            date_of_day = saturday_of_this_week + datetime.timedelta(days=i)
+            week_dates_by_index[date_of_day.weekday()] = str(date_of_day)
+        completed_days = self.get_completed_weekdays()
+        active_streak_days = []
+        custom_order = [5, 6, 0, 1, 2, 3, 4]
+        try:
+            today_idx_custom_order = custom_order.index(today_weekday)
+        except ValueError:
+            return []
+        for i in range(today_idx_custom_order, -1, -1):
+            day_index = custom_order[i]
+            if day_index in completed_days:
+                active_streak_days.append(day_index)
+            else:
+                break
+        return active_streak_days
+    def edit_task(self, task_id, new_name, new_pio, new_date):
+        for task in self.tasks:
+            if task.task_id == task_id:
+                task.task_name = new_name
+                task.task_pio = new_pio
+                task.task_date = new_date
+                self.save_task_to_json()
+                return
+def create_streak_dashboard(tsk):
+    today_str = str(datetime.date.today())
+    streak_status = tsk.last_done_date == today_str
+    status_text = 'امروز یه قدم دیگه ادامه دادی✨' if streak_status else "فقط یه قدم کوچیک تا ادامه استریکت🔥"
+    text_section = ft.Column(
+        expand=True,
+        controls = [
+            ft.Row(
+                controls = [
+                    ft.Text("استریک شما", weight=ft.FontWeight.BOLD, size=15, color=ft.Colors.ON_SURFACE),
+                    ft.Icon(ft.Icons.WHATSHOT_ROUNDED, color="#FF9100", size=18)
+                ],
+                alignment=ft.MainAxisAlignment.START,
+                spacing=4
+            ),
+            ft.Text(
+                status_text,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+                size= 12,
+                rtl = True,
+                text_align=ft.TextAlign.RIGHT,
+            ),
+            ft.Container(
+                content=create_weekdays_row(tsk),
+                margin=ft.Margin.only(top=10)
+            )
+        ],
+        alignment = ft.MainAxisAlignment.CENTER,
+        horizontal_alignment=ft.CrossAxisAlignment.START,
+        spacing = 4
+        )
+
+    progress_circle = ft.Container(
+        content=ft.Stack(
+            controls=[
+                ft.ProgressRing(
+                    value=1,
+                    stroke_width=4,
+                    color=ft.Colors.with_opacity(0.25, "#FF5722"),
+                    width=90,
+                    height=90,
+                ),
+                ft.ProgressRing(
+                    value=min(tsk.streak_count / 30, 1.0) if tsk.streak_count > 0 else 0.0,
+                    stroke_width=4.0,
+                    color='#FF9100',
+                    width=90,
+
+                    height=90,
+                ),
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            ft.Icon(ft.Icons.WHATSHOT, color='#FF9100', size=22),
+                            ft.Text(str(tsk.streak_count), color=ft.Colors.ON_SURFACE_VARIANT, size=18, weight=ft.FontWeight.BOLD),
+                            ft.Text('روز های متوالی', color='gray', size=9),
+                        ],
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=1,
+                    ),
+                    width=90,
+                    height=90,
+                )
+            ]
+        ),
+        alignment=ft.Alignment.CENTER,
+    )
+    dashboard_card = ft.Container(
+        content=ft.Row(
+            controls=[
+                text_section,
+                progress_circle
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER
+        ),
+        gradient=ft.LinearGradient(
+            begin=ft.Alignment.TOP_RIGHT,
+            end=ft.Alignment.BOTTOM_LEFT,
+            colors=[
+                ft.Colors.with_opacity(0.08, "#7C4DFF"),
+                ft.Colors.SURFACE_CONTAINER_HIGH,
+            ]
+        ),
+        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+        padding=ft.Padding.all(16),
+        border_radius=18,
+        margin=ft.Margin.only(bottom=10)
+    )
+    return dashboard_card
+
+def create_weekdays_row(tsk):
+    completed_days = tsk.get_completed_weekdays()
+    active_streak_days = tsk.get_active_streak_weekdays()
+    week_days=[
+        {"label": "شنبه", "index": 5},
+        {"label": "یکشنبه", "index": 6},
+        {"label": "دوشنبه", "index": 0},
+        {"label": "سه شنبه", "index": 1},
+        {"label": "چهارشنبه", "index": 2},
+        {"label": "پنجشنبه", "index": 3},
+        {"label": "جمعه", "index": 4},
+    ]
+    today_weekday = datetime.date.today().weekday()
+    day_widgets = []
+    for day in week_days:
+        is_today = day["index"] == today_weekday
+        is_completed = day["index"] in completed_days
+        is_frozen = is_completed and (day['index'] not in active_streak_days)
+
+        if is_frozen:
+            circle_color = ft.Colors.with_opacity(0.15, ft.Colors.ON_SURFACE)
+            icon_color = ft.Colors.with_opacity(0.4, ft.Colors.ON_SURFACE)
+            border_color = ft.Colors.with_opacity(0.25, ft.Colors.ON_SURFACE)
+        else:
+            circle_color = "#7C4DFF"
+            icon_color = ft.Colors.WHITE
+            border_color = "#FF9100" if is_today else (
+                "#7C4DFF" if is_completed else ft.Colors.with_opacity(0.3, "#7C4DFF"))
+
+        circle_content= None
+        if is_completed:
+            circle_content = ft.Icon(
+                ft.Icons.CHECK,
+                color = icon_color,
+                size =12
+            )
+        day_circle = ft.Container(
+            content = circle_content,
+            alignment = ft.Alignment.CENTER,
+            height = 24,
+            width = 24,
+            shape = ft.BoxShape.CIRCLE,
+            bgcolor = circle_color if is_completed else ft.Colors.TRANSPARENT,
+            border=ft.Border.all(
+                width=1.5,
+                color= border_color  if is_today else ("#7C4DFF" if is_completed else ft.Colors.with_opacity(0.3, "#7C4DFF"))
+            )
+        )
+        day_column = ft.Column(
+            controls = [
+                day_circle,
+                ft.Text(
+                    day['label'],
+                    weight=ft.FontWeight.BOLD if is_today else ft.FontWeight.NORMAL,
+                    color=ft.Colors.ON_SURFACE if is_today else ft.Colors.with_opacity(0.6, ft.Colors.ON_SURFACE),
+                    size= 9,
+                    text_align = ft.TextAlign.CENTER
+                ),
+            ],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=4
+        )
+        day_widgets.append(day_column)
+    return ft.Row(
+        controls =
+            day_widgets,
+        alignment = ft.MainAxisAlignment.SPACE_BETWEEN,
+        rtl=True,
+        spacing = 5
+            )
+
+# GUI
+def main(page: ft.Page):
+    tsk = App()
+    page.title = "مدیریت کار های روزانه هوشمنده"
+    page.assets_dir = 'assets'
+    page.fonts = {
+        'Vazir': "Vazir-Medium.ttf"
+    }
+    page.theme = ft.Theme(font_family='Vazir')
+    selected_date = {'value': 'تاریخ'}
+    selected_time = {'value': 'ساعت'}
+    selected_date_button = None
+    selected_time_button = None
+    current_sort = {"value": 'تاریخ'}
+    page.rtl = True
+    page.bgcolor = ft.Colors.SURFACE
+    page.theme_mode = ft.ThemeMode.DARK
+    date_picker = ft.DatePicker(
+        first_date=datetime.date.today()
+    )
+    time_picker = ft.TimePicker(
+        confirm_text = 'تایید' ,
+        cancel_text =  'لفو' ,
+        hour_label_text = 'ساعت',
+        minute_label_text = 'دقیقه',
+        error_invalid_text = 'ساعت اشتباه' ,
+        hour_format= ft.TimePickerHourFormat.H24,
+    )
+    page.overlay.append(time_picker)
+    page.overlay.append(date_picker)
+    def trigger_search():
+        update_task_view()
+
+    header = ft.Container(
+        content=ft.Row(
+            controls=[
+                ft.Container(
+                    content=ft.Icon(ft.Icons.AUTO_AWESOME, size=20, color="white"),
+                    bgcolor="#7C4DFF",
+                    shape=ft.BoxShape.CIRCLE,
+                    width=40,
+                    height=40,
+                ),
+                ft.Column(
+                    controls=[
+                        ft.Text("برنامه ریزی کن، انجام بده، به هدفات برس✨", size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+                    ],
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=2
+                ),
+
+            ],
+            alignment=ft.MainAxisAlignment.START
+        ),
+        padding=ft.Padding(10, 20, 15, 10)
+    )
+
+    def update_task_view():
+        task_container.controls.clear()
+        search_query = search_input.value.strip().lower() if 'search_input' in locals() or globals() else ""
+        if current_sort['value'] == "الفبا":
+            tsk.tasks.sort(key=lambda x: x.task_name)
+        elif current_sort['value'] == 'تاریخ':
+            tsk.tasks.sort(key=lambda x: x.task_date if x.task_date != 'تاریخ' else '9999-12-31')
+        elif current_sort['value'] == "اولویت":
+            pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
+            tsk.tasks.sort(key=lambda x: pio_order.get(x.task_pio, 4))
+        for task in tsk.tasks:
+            if search_query and search_query not in task.task_name.lower():
+                continue
+            pio_color = 'red' if task.task_pio == 'بالا' else 'orange' if task.task_pio == 'متوسط' else 'green'
+            pio_bg = "#FFEAEA" if task.task_pio == "بالا" else "#FFF3E0" if task.task_pio == "متوسط" else "#E8F5E9"
+            if task.is_done:
+                card_bg = ft.Colors.SURFACE_CONTAINER_LOW
+                text_style = ft.TextStyle(
+                    decoration=ft.TextDecoration.LINE_THROUGH,
+                    color='gray'
+                )
+                opacity_val = 0.6
+            else:
+                card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
+                text_style = ft.TextStyle(
+                    color= ft.Colors.ON_SURFACE,
+                    weight=ft.FontWeight.BOLD
+                )
+                opacity_val = 1.0
+
+            def toggle_checkbox(t, e):
+                t.is_done = e.control.value
+                xp_amount = 0
+                old_streak = tsk.streak_count
+
+                tsk.update_streak_logic(is_done=t.is_done)
+                if t.task_pio == 'بالا':
+                    xp_amount = 30
+                elif t.task_pio == 'متوسط':
+                    xp_amount = 20
+                elif t.task_pio == 'پایین':
+                    xp_amount = 10
+
+                if t.is_done == True:
+                    tsk.xp += xp_amount
+                    if tsk.streak_count >= old_streak:
+                        try:
+                            page.run_vibration(duration = 1000)
+                        except:
+                            pass
+                else:
+                    tsk.xp = max(0, tsk.xp - xp_amount)
+                tsk.save_task_to_json()
+                content_area.content = ft.Column(
+                    controls=[create_streak_dashboard(tsk), search_sec, task_container],
+                    expand=True,
+                    spacing=10
+                )
+                page.update()
+                update_task_view()
+
+            def open_delete_dialog(t_id):
+                def confirm_delete(e):
+                    tsk.delete_task(t_id)
+                    update_task_view()
+                    delete_dialog.open = False
+                    page.update()
+
+                def cancel_delete(e):
+                    delete_dialog.open = False
+                    page.update()
+
+                delete_dialog = ft.AlertDialog(
+                    rtl=True,
+                    modal=True,
+                    title=ft.Text("حذف کردن کار"),
+                    content=ft.Text('آیا از حذف این کار مطمئن هستید؟'),
+                    actions=[
+                        ft.TextButton('تایید', on_click=confirm_delete, style=ft.ButtonStyle(color='red')),
+                        ft.TextButton("لغو", on_click=cancel_delete)
+                    ],
+                    actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                )
+                page.overlay.append(delete_dialog)
+                delete_dialog.open = True
+                page.update()
+
+            if task.is_done:
+                card_bg = ft.Colors.SURFACE_CONTAINER_LOW
+                card_opacity = 0.04
+            else:
+                card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
+                card_opacity = 0.08
+
+            new_card = ft.Container(
+                content=ft.Column(
+                    controls=[
+                        ft.Row(
+                            controls=[
+                                ft.Checkbox(
+                                    value=task.is_done,
+                                    on_change=lambda e, t=task: toggle_checkbox(t, e)
+                                ),
+                                ft.Container(
+                                    content=ft.Text(
+                                        task.task_name,
+                                        size=16,
+                                        style=text_style,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                        max_lines=2
+                                    ),
+                                    expand=True,
+                                ),
+                                ft.PopupMenuButton(
+                                    icon=ft.Icons.MORE_VERT,
+                                    icon_color='gray',
+                                    items=[
+                                        ft.PopupMenuItem(
+                                            'ویرایش کار',
+                                            icon=ft.Icons.EDIT,
+                                            on_click=lambda e, t=task: add_task_sheet(e, task_to_edit=t)
+                                        ),
+                                        ft.PopupMenuItem(
+                                            'حذف کار',
+                                            icon=ft.Icons.DELETE_OUTLINED,
+                                            on_click=lambda e: open_delete_dialog(task.task_id)
+                                        )
+                                    ]
+                                )
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        ft.Row(
+                            controls=[
+                                ft.Row(
+                                    controls=[
+                                        ft.Icon(ft.Icons.CALENDAR_MONTH, size=14, color='gray'),
+                                        ft.Text(task.task_date, size=12, color='gray'),
+                                        ft.Text(" | ", color='gray', size=12),
+                                        ft.Icon(ft.Icons.ACCESS_TIME, size=14, color='gray'),
+                                        ft.Text(task.task_time, size=12, color='gray'),
+                                    ],
+                                    spacing=4,
+                                    tight=True
+                                ),
+                                ft.Container(
+                                    content=ft.Row(
+                                        controls=[
+                                            ft.Icon(ft.Icons.CIRCLE, color=pio_color, size=10),
+                                            ft.Text(
+                                                task.task_pio,
+                                                size=12,
+                                                weight=ft.FontWeight.BOLD,
+                                                color=pio_color,
+                                            )
+                                        ],
+                                        tight=True,
+                                        spacing=4
+                                    ),
+                                    bgcolor=pio_bg,
+                                    padding=ft.Padding(10, 4, 10, 4),
+                                    border_radius=15,
+                                )
+                            ],
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER
+                        )
+                    ],
+                    spacing=10,
+                ),
+                gradient=ft.LinearGradient(
+                    begin=ft.Alignment.TOP_RIGHT,
+                    end=ft.Alignment.BOTTOM_LEFT,
+                    colors=[
+                        ft.Colors.with_opacity(card_opacity, "#7C4DFF"),
+                        card_bg
+                    ]
+                ),
+                padding=15,
+                border_radius=12,
+            )
+            task_container.controls.append(new_card)
+        page.update()
+
+    def add_task_sheet(e, task_to_edit=None):
+        today_str = str(datetime.date.today())
+        selected_date['value'] = task_to_edit.task_date if task_to_edit else today_str
+        nonlocal selected_date_button, selected_time_button
+        initial_name = task_to_edit.task_name if task_to_edit else ''
+        initial_pio = task_to_edit.task_pio if task_to_edit else None
+        selected_time['value'] = task_to_edit.task_time if task_to_edit else 'ساعتی انتخاب نشده'
+        initial_time_text = (
+            task_to_edit.task_name if task_to_edit
+            else ("ساعتی انتخاب نشده" if selected_date['value'] != 'تاریخ' else "اول تاریخ را انتخاب کنید")        )
+
+
+        def save_click(e):
+            name = task_name_input.value
+            priority = pio_dropdown.value if pio_dropdown.value else 'متوسط'
+            owner = "User"
+            if name:
+                if task_to_edit:
+                    task_to_edit.task_name = name
+                    task_to_edit.task_pio = priority
+                    task_to_edit.task_date = selected_date['value']
+                    task_to_edit.task_time = selected_time['value']
+                else:
+                    tsk.add_task(name=name, pio=priority, owner=owner, date=selected_date['value'], time=selected_time['value'])
+                update_task_view()
+                bottom_sheet.open = False
+                page.update()
+
+        bottom_sheet = ft.BottomSheet(
+            ft.Container(
+                content=ft.Column(
+                    controls=[
+                        ft.Row(
+                            controls=[
+                                task_name_input := ft.TextField(
+                                    value=initial_name,
+                                    hint_text='افزودن کار جدید',
+                                    prefix_icon=ft.Icons.ADD,
+                                    rtl=True,
+                                    border_radius=13,
+                                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                                    border_color=ft.Colors.TRANSPARENT,
+                                    expand=True
+                                ),
+                            ],
+                        ),
+                                ft.Row(
+                                    controls = [
+                                        pio_dropdown := ft.Dropdown(
+                                            rtl=True,
+                                            label=ft.Text('اولویت', size=14, text_align=ft.TextAlign.CENTER),
+                                            value=initial_pio,
+                                            options=[
+                                                ft.dropdown.Option("بالا"),
+                                                ft.dropdown.Option("متوسط"),
+                                                ft.dropdown.Option("پایین"),
+                                            ],
+                                            border_radius=10,
+                                            height=50,
+                                            expand=True,
+                                        ),
+                                    ],
+                                ),
+                                ft.Row(
+                                    controls = [
+                                        selected_date_button := ft.OutlinedButton(
+                                            ft.Text(selected_date['value'], size=11, no_wrap=True,
+                                                    overflow=ft.TextOverflow.ELLIPSIS, max_lines=1),
+                                            icon=ft.Icons.CALENDAR_MONTH,
+                                            icon_color="#7C4DFF",
+                                            style=ft.ButtonStyle(
+                                                shape=ft.RoundedRectangleBorder(radius=10)
+                                            ),
+                                            height=50,
+                                            expand=True,
+                                            on_click=open_date_picker
+                                        ),
+                                        selected_time_button := ft.OutlinedButton(
+                                            ft.Text(initial_time_text, size=11, no_wrap=True,
+                                                    overflow=ft.TextOverflow.ELLIPSIS, max_lines=1),
+                                            icon=ft.Icons.ACCESS_TIME,
+                                            icon_color="#7C4DFF",
+                                            on_click=open_time_picker,
+                                            style=ft.ButtonStyle(bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                                                                 shape=ft.RoundedRectangleBorder(radius=10)),
+                                            height=50,
+                                            expand=True,
+                                            disabled = True if selected_date['value'] == "تاریخ" else False,
+                                        )
+                                    ],
+                                    spacing=10,
+                                ),
+                        ft.Row(
+                            controls=[
+                               ft.OutlinedButton(
+                                    'ذخیره کار',
+                                    icon=ft.Icons.SAVE,
+                                    icon_color="#7C4DFF",
+                                    style=ft.ButtonStyle(
+                                        shape=ft.RoundedRectangleBorder(radius=10)
+                                    ),
+                                    height=52,
+                                    expand=True,
+                                    on_click=save_click,
+                                    disabled = True if selected_date['value'] == 'تاریخ' else False
+                                )
+                            ]
+                        )
+                    ],
+                    tight=True
+                ),
+                padding=ft.Padding(20, 25, 20, 35),
+                border_radius=ft.BorderRadius.only(top_left=24, top_right=24),
+                gradient=ft.LinearGradient(
+                    begin=ft.Alignment.TOP_CENTER,
+                    end=ft.Alignment.BOTTOM_CENTER,
+                    colors=[
+                        "#1A1235",
+                        "#121214",
+                    ]
+                ),
+            ),
+        )
+        page.overlay.append(bottom_sheet)
+        bottom_sheet.open = True
+        page.update()
+
+        def date_changed(e):
+            if date_picker.value:
+                corrected_date = date_picker.value + timedelta(days=1)
+                selected_date['value'] = str(corrected_date).split()[0]
+                if selected_date_button:
+                    selected_date_button.text = selected_date['value']
+                    selected_date_button.content = ft.Text(selected_date['value'])
+                    selected_date_button.update()
+                if selected_date_button:
+                    if selected_time_button:
+                        selected_time_button.disabled = False
+                        selected_time_button.content = ft.Text("ساعتی انتخاب نشده", size=11)
+                        selected_time_button.update()
+
+        def time_changed(e):
+            if time_picker.value:
+                selected_hour = time_picker.value.hour
+                selected_minute = time_picker.value.minute
+
+                now = datetime.datetime.now()
+                today_str = str(datetime.date.today())
+
+                if selected_date['value'] == today_str:
+                    if (selected_hour < now.hour) or (selected_hour == now.hour and selected_minute < now.minute):
+                        def close_alert(e):
+                            alert_dialog.open = False
+                            page.update()
+
+                        alert_dialog = ft.AlertDialog(
+                            rtl=True,
+                            title=ft.Text("خطای انتخاب زمان ⚠️", weight=ft.FontWeight.BOLD),
+                            content=ft.Text(" ساعت انتخاب‌شده نمی‌تواند مربوط به گذشته باشد."),
+                            actions=[
+                                ft.TextButton("متوجه شدم", on_click=close_alert, rtl=True)
+                            ],
+                            actions_alignment=ft.MainAxisAlignment.END
+                        )
+
+                        page.overlay.append(alert_dialog)
+                        alert_dialog.open = True
+                        selected_time['value'] = 'ساعتی انتخاب نشده'
+                        if selected_time_button:
+                            selected_time_button.text = selected_time['value']
+                            selected_time_button.content = ft.Text(selected_time['value'])
+                            selected_time_button.update()
+                        page.update()
+                        return
+
+                selected_time['value'] = f"{selected_hour:02d}:{selected_minute:02d}"
+                if selected_time_button:
+                    selected_time_button.text = selected_time['value']
+                    selected_time_button.content = ft.Text(selected_time['value'])
+                    selected_time_button.update()
+                page.update()
+
+        date_picker.on_change = date_changed
+        time_picker.on_change = time_changed
+
+    def open_date_picker(e):
+            date_picker.open = True
+            page.update()
+
+    def open_time_picker(e):
+            time_picker.open = True
+            page.update()
+
+    task_container = ft.ListView(
+        spacing=10,
+        expand=True,
+    )
+    def change_sort(sort_type):
+        current_sort['value'] = sort_type
+        update_task_view()
+    search_input = ft.TextField(
+        hint_text="برای جستجو کلمه را وارد کنید..",
+        prefix_icon= ft.Icon(ft.Icons.SEARCH, size=19),
+        border_radius=13,
+        bgcolor= ft.Colors.SURFACE_CONTAINER_HIGHEST,
+        border_color=ft.Colors.TRANSPARENT,
+        height=45,
+        text_size=11,
+        expand=True,
+        on_change=lambda e: trigger_search()
+    )
+
+    search_sec = ft.Container(
+        content=ft.Row(
+            controls=[
+                search_input,
+                ft.PopupMenuButton(
+                    content=ft.Container(
+                        content=ft.Row(
+                            controls=[
+                                ft.Icon(ft.Icons.TUNE, size=18, color=ft.Colors.ON_SURFACE),
+                                ft.Text('مرتب سازی', size=14, color=ft.Colors.ON_SURFACE, weight=ft.FontWeight.BOLD),
+                                ft.Icon(ft.Icons.KEYBOARD_ARROW_DOWN, size=16, color=ft.Colors.ON_SURFACE),
+                            ],
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            spacing=3
+                        ),
+                        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                        padding=12,
+                        height=45,
+                        border_radius=15,
+                        border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
+                    ),
+                    items=[
+                        ft.PopupMenuItem(
+                            'بر اساس الفبا',
+                            icon=ft.Icons.SORT_BY_ALPHA,
+                            on_click=lambda e: change_sort( "الفبا")
+                        ),
+                        ft.PopupMenuItem(
+                            "بر اساس تاریخ",
+                            icon=ft.Icons.CALENDAR_TODAY,
+                            on_click=lambda e: change_sort("تاریخ")
+                        ),
+                        ft.PopupMenuItem(
+                            "بر اساس اولویت",
+                            ft.Icons.LOW_PRIORITY,
+                            on_click=lambda e: change_sort("اولویت")
+                        ),
+                    ]
+                )
+            ],
+            spacing=10
+        )
+    )
+
+
+    page.floating_action_button = ft.FloatingActionButton(
+        ft.Icon(ft.Icons.ADD, color="white"),
+        bgcolor="#7C4DFF",
+        on_click=add_task_sheet,
+    )
+    content_area = ft.Container(
+        content=ft.Column(
+            controls = [
+                create_streak_dashboard(tsk), search_sec, task_container
+            ],
+            spacing = 10,
+            expand = True
+        ),
+        expand = True,
+    )
+    update_task_view()
+    def on_nav_change(e):
+        index = e.control.selected_index
+        if index == 1:
+            content_area.content = ft.Column(
+                controls=[create_streak_dashboard(tsk), search_sec, task_container],
+                expand=True,
+                spacing=10
+            )
+            page.floating_action_button.visible = True
+            header.visible = True
+            update_task_view()
+        elif index == 0:
+            content_area.content = settings_view(page, app_core=tsk)
+            page.floating_action_button.visible = False
+            header.visible = False
+        elif index == 2:
+            content_area.content = reports_view(page, app_core=tsk)
+            page.floating_action_button.visible = False
+            header.visible = False
+        page.update()
+    page.navigation_bar = ft.NavigationBar(
+        selected_index=1,
+        indicator_color="#7C4DFF",
+        on_change = on_nav_change,
+        destinations=[
+            ft.NavigationBarDestination(
+                icon=ft.Icons.SETTINGS_OUTLINED,
+                selected_icon=ft.Icons.SETTINGS,
+                label="تنظیمات"
+            ),
+            ft.NavigationBarDestination(
+                icon=ft.Icons.HOME_OUTLINED,
+                selected_icon=ft.Icons.HOME,
+                label="خانه"
+            ),
+            ft.NavigationBarDestination(
+                icon=ft.Icons.BAR_CHART_OUTLINED,
+                selected_icon=ft.Icons.BAR_CHART,
+                label="گزارشات"
+            )
+        ],
+    )
+    def show_streak_alert(page, tsk):
+        if tsk.streak_burned:
+            alert = ft.AlertDialog(
+                title = ft.Text('استریکت رو از دست دادی!😢', rtl=True),
+                content = ft.Text("استریکت از دست رفت! آماده ای از اول درستش کنیم؟⚡", rtl=True),
+                actions = [
+                    ft.TextButton('دوباره از اول شروع میکنم🔥', on_click=lambda e:page.close(alert))
+                ],
+                actions_alignment = ft.MainAxisAlignment.END
+            )
+            #page.open(alert)
+            tsk.streak_burned = False
+            page.update()
+    tsk.check_and_reset_streak()
+    update_task_view()
+    show_streak_alert(page, tsk)
+    page.add(header, content_area)
+    page.update()
+
+ft.app(target=main)
