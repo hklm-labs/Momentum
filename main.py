@@ -413,13 +413,13 @@ def main(page: ft.Page):
             controls=[
                 ft.Row(
                     controls = [
-                        ft.Container(
-                            content=ft.Icon(ft.Icons.AUTO_AWESOME, size=20, color="white"),
-                            bgcolor="#7C4DFF",
-                            shape=ft.BoxShape.CIRCLE,
-                            width=40,
-                            height=40,
-                        ),
+                        # ft.Container(
+                        #     content=ft.Icon(ft.Icons.AUTO_AWESOME, size=20, color="white"),
+                        #     bgcolor="#7C4DFF",
+                        #     shape=ft.BoxShape.CIRCLE,
+                        #     width=40,
+                        #     height=40,
+                        # ),
                         ft.Text("برنامه ریزی کن، انجام بده، به هدفات برس✨", size=13,
                                 color=ft.Colors.ON_SURFACE_VARIANT),
                     ],
@@ -429,9 +429,10 @@ def main(page: ft.Page):
                     controls=[
                         ft.Container(
                             content=
-                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE, color="white"),
-                            border=ft.Border.all(1.5, "#7C4DFF"),
-                            shape=ft.BoxShape.CIRCLE
+                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#7C4DFF"),
+                            border=ft.Border.all(1.5, "white"),
+                            shape=ft.BoxShape.CIRCLE,
+                            # bgcolor= "#7C4DFF"
                         )
                     ],
                 ),
