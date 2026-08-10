@@ -3,6 +3,7 @@ from datetime import timedelta
 import datetime
 import json
 import os
+import asyncio
 from views.settings_view import settings_view
 from views.reports_view import reports_view
 class Task:
@@ -443,6 +444,7 @@ def main(page: ft.Page):
     )
 
     def update_task_view():
+        new_cards = []
         task_container.controls.clear()
         search_query = search_input.value.strip().lower() if 'search_input' in locals() or globals() else ""
         if current_sort['value'] == "الفبا":
@@ -548,6 +550,10 @@ def main(page: ft.Page):
                 card_opacity = 0.08
 
             new_card = ft.Container(
+                offset = ft.Offset(0, 1),
+                opacity = 0.0,
+                animate_offset = ft.Animation(450, ft.AnimationCurve.EASE_OUT_CUBIC),
+                animate_opacity = ft.Animation(450, ft.AnimationCurve.EASE_IN),
                 content=ft.Column(
                     controls=[
                         ft.Row(
@@ -635,8 +641,16 @@ def main(page: ft.Page):
                 border_radius=12,
             )
             task_container.controls.append(new_card)
+            new_cards.append(new_card)
+        page.run_task(reveal_task_cards, new_cards)
         page.update()
-
+    async def reveal_task_cards(cards):
+        await asyncio.sleep(0.05)
+        for i, c in enumerate(cards):
+            await asyncio.sleep(0.010)
+            c.offset = ft.Offset(0, 0)
+            c.opacity = 1
+            page.update()
     def add_task_sheet(e, task_to_edit=None):
         today_str = str(datetime.date.today())
         selected_date['value'] = task_to_edit.task_date if task_to_edit else today_str
