@@ -264,7 +264,7 @@ def create_streak_dashboard(tsk):
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Icon(ft.Icons.WHATSHOT, color='#FF9100', size=22),
+                            ft.Icon(ft.Icons.WHATSHOT, color='#FF9100', size=22, scale=ft.Scale(1.0), animate_scale=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT)),
                             ft.Text(str(tsk.streak_count), color=ft.Colors.ON_SURFACE_VARIANT, size=18, weight=ft.FontWeight.BOLD),
                             ft.Text('روز های متوالی', color='gray', size=9),
                         ],
