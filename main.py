@@ -510,8 +510,14 @@ def main(page: ft.Page):
                     decoration=ft.TextDecoration.LINE_THROUGH,
                     color='gray'
                 )
+                card_opacity = 0.04
+                card_border= None
                 opacity_val = 0.6
-
+            elif is_overdue(task) == True:
+                card_bg = ft.Colors.with_opacity(0.15, "RED")
+                card_opacity = 0.10
+                text_style = ft.TextStyle(color=ft.Colors.ON_SURFACE, weight=ft.FontWeight.BOLD)
+                card_border = ft.Border.all(1.5, 'RED')
             else:
                 card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
                 text_style = ft.TextStyle(
@@ -519,7 +525,8 @@ def main(page: ft.Page):
                     weight=ft.FontWeight.BOLD
                 )
                 opacity_val = 1.0
-
+                card_border = None
+                card_opacity = 0.08
             def toggle_checkbox(t, e):
                 t.is_done = e.control.value
                 xp_amount = 0
@@ -577,12 +584,12 @@ def main(page: ft.Page):
                 delete_dialog.open = True
                 page.update()
 
-            if task.is_done:
-                card_bg = ft.Colors.SURFACE_CONTAINER_LOW
-                card_opacity = 0.04
-            else:
-                card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
-                card_opacity = 0.08
+            # if task.is_done:
+            #     card_bg = ft.Colors.SURFACE_CONTAINER_LOW
+            #     card_opacity = 0.04
+            # else:
+            #     card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
+            #     card_opacity = 0.08
 
             new_card = ft.Container(
                 offset = ft.Offset(0, 1),
