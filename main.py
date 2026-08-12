@@ -211,6 +211,11 @@ class App:
                 task.task_date = new_date
                 self.save_task_to_json()
                 return
+def is_overdue(tsk):
+    today_str = datetime.date.today()
+    task_date = datetime.datetime.strptime(tsk.task_date, "%Y-%m-%d").date()
+    if tsk.is_done == False and task_date < today_str:
+        return True
 def create_streak_dashboard(tsk, page=None):
     today_str = str(datetime.date.today())
     streak_status = tsk.last_done_date == today_str
@@ -479,7 +484,7 @@ def main(page: ft.Page):
         if current_sort['value'] == "الفبا":
             tsk.tasks.sort(key=lambda x: (x.is_done, x.task_name))
         elif current_sort['value'] == 'تاریخ':
-            tsk.tasks.sort(key=lambda x:(x.is_done, datetime.datetime.strptime(x.task_date, "%Y-%m-%d").date()), reverse=True)
+            tsk.tasks.sort(key=lambda x:(x.is_done, datetime.datetime.strptime(x.task_date, "%Y-%m-%d").date()))
         elif current_sort['value'] == "اولویت":
             pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
             tsk.tasks.sort(key=lambda x: (x.is_done, pio_order.get(x.task_pio, 4)))
@@ -506,6 +511,7 @@ def main(page: ft.Page):
                     color='gray'
                 )
                 opacity_val = 0.6
+
             else:
                 card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
                 text_style = ft.TextStyle(
@@ -1041,7 +1047,6 @@ def main(page: ft.Page):
             spacing=10
         )
     )
-
 
     page.floating_action_button = ft.FloatingActionButton(
         ft.Icon(ft.Icons.ADD, color="white"),
