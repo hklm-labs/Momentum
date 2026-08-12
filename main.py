@@ -211,7 +211,7 @@ class App:
                 task.task_date = new_date
                 self.save_task_to_json()
                 return
-def create_streak_dashboard(tsk):
+def create_streak_dashboard(tsk, page=None):
     today_str = str(datetime.date.today())
     streak_status = tsk.last_done_date == today_str
     status_text = 'امروز یه قدم دیگه ادامه دادی✨' if streak_status else "فقط یه قدم کوچیک تا ادامه استریکت🔥"
@@ -242,7 +242,36 @@ def create_streak_dashboard(tsk):
         horizontal_alignment=ft.CrossAxisAlignment.START,
         spacing = 4
         )
+    streak_active = tsk.streak_count > 0
+    flame_icon = ft.Icon(ft.Icons.WHATSHOT, color='#FF9100', size=22, scale=ft.Scale(1.0),
+                         animate_scale=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT))
+    if page is not None:
+        page._streak_active = streak_active
+        page._flame_icon_ref = flame_icon
+        if not getattr(page, '_flame_pulse_started', False):
+            page._flame_pulse_started = True
 
+            async def pulse_flame():
+                while True:
+                    if getattr(page, '_streak_active', False):
+                        await asyncio.sleep(0.6)
+                        icon = page._flame_icon_ref
+                        icon.scale = ft.Scale(1.25)
+                        page.update()
+                        await asyncio.sleep(0.6)
+                        icon = page._flame_icon_ref
+                        if getattr(page, '_streak_active', False):
+                            icon.scale = ft.Scale(1)
+                            page.update()
+                    else:
+                        icon = page._flame_icon_ref
+                        if icon.scale != ft.Scale(1):
+                            icon.scale = ft.Scale(1)
+                            page.update()
+                        await asyncio.sleep(0.3)
+            page.run_task(pulse_flame)
+        elif page is not None:
+            page._flame_icon_ref = flame_icon
     progress_circle = ft.Container(
         content=ft.Stack(
             controls=[
@@ -264,7 +293,7 @@ def create_streak_dashboard(tsk):
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Icon(ft.Icons.WHATSHOT, color='#FF9100', size=22, scale=ft.Scale(1.0), animate_scale=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT)),
+                            flame_icon,
                             ft.Text(str(tsk.streak_count), color=ft.Colors.ON_SURFACE_VARIANT, size=18, weight=ft.FontWeight.BOLD),
                             ft.Text('روز های متوالی', color='gray', size=9),
                         ],
@@ -509,7 +538,7 @@ def main(page: ft.Page):
                     tsk.xp = max(0, tsk.xp - xp_amount)
                 tsk.save_task_to_json()
                 content_area.content = ft.Column(
-                    controls=[create_streak_dashboard(tsk), search_sec, filter_row, task_container],
+                    controls=[create_streak_dashboard(tsk, page), search_sec, filter_row, task_container],
                     expand=True,
                     spacing=10
                 )
@@ -1022,7 +1051,7 @@ def main(page: ft.Page):
     content_area = ft.Container(
         content=ft.Column(
             controls = [
-                create_streak_dashboard(tsk), search_sec, filter_row, task_container
+                create_streak_dashboard(tsk, page), search_sec, filter_row, task_container
             ],
             spacing = 10,
             expand = True
@@ -1034,7 +1063,7 @@ def main(page: ft.Page):
         index = e.control.selected_index
         if index == 1:
             content_area.content = ft.Column(
-                controls=[create_streak_dashboard(tsk), search_sec, filter_row, task_container],
+                controls=[create_streak_dashboard(tsk, page), search_sec, filter_row, task_container],
                 expand=True,
                 spacing=10
             )
