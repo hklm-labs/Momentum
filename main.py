@@ -6,6 +6,7 @@ import os
 import asyncio
 from views.settings_view import settings_view
 from views.reports_view import reports_view
+from views.overdue_bottom_sheet import overdue_bottom_sheet
 class Task:
     def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False):
         self.task_id = task_id
@@ -557,7 +558,8 @@ def main(page: ft.Page):
                 )
                 page.update()
                 update_task_view()
-
+            def open_overdue_dialog(t, e):
+                overdue_bottom_sheet(page, task = t)
             def open_delete_dialog(t_id):
                 def confirm_delete(e):
                     tsk.delete_task(t_id)
@@ -583,15 +585,9 @@ def main(page: ft.Page):
                 page.overlay.append(delete_dialog)
                 delete_dialog.open = True
                 page.update()
-
-            # if task.is_done:
-            #     card_bg = ft.Colors.SURFACE_CONTAINER_LOW
-            #     card_opacity = 0.04
-            # else:
-            #     card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
-            #     card_opacity = 0.08
-
             new_card = ft.Container(
+                on_click=(lambda e, t=task: open_overdue_dialog(t, e) if is_overdue(t) else None),
+                ink = is_overdue(task),
                 offset = ft.Offset(0, 1),
                 opacity = 0.0,
                 animate_offset = ft.Animation(450, ft.AnimationCurve.EASE_OUT_CUBIC),
@@ -816,8 +812,7 @@ def main(page: ft.Page):
                 ),
             ),
         )
-        page.overlay.append(bottom_sheet)
-        bottom_sheet.open = True
+        page.show_dialog(bottom_sheet)
         page.update()
 
         def date_changed(e):
@@ -1083,7 +1078,6 @@ def main(page: ft.Page):
             header.visible = True
             update_task_view()
         elif index == 0:
-
             content_area.content = settings_view(page, app_core=tsk)
             page.floating_action_button.visible = False
             header.visible = False
