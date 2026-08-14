@@ -428,7 +428,7 @@ def main(page: ft.Page):
     page.bgcolor = ft.Colors.SURFACE
     page.theme_mode = ft.ThemeMode.DARK
     date_picker = ft.DatePicker(
-        # first_date=datetime.date.today()
+        first_date=datetime.date.today()
     )
     time_picker = ft.TimePicker(
         confirm_text = 'تایید' ,
