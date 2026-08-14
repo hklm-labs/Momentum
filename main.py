@@ -428,7 +428,7 @@ def main(page: ft.Page):
     page.bgcolor = ft.Colors.SURFACE
     page.theme_mode = ft.ThemeMode.DARK
     date_picker = ft.DatePicker(
-        first_date=datetime.date.today()
+        # first_date=datetime.date.today()
     )
     time_picker = ft.TimePicker(
         confirm_text = 'تایید' ,
@@ -468,7 +468,6 @@ def main(page: ft.Page):
                             ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#7C4DFF"),
                             border=ft.Border.all(1.5, "white"),
                             shape=ft.BoxShape.CIRCLE,
-                            # bgcolor= "#7C4DFF"
                         )
                     ],
                 ),
@@ -477,7 +476,6 @@ def main(page: ft.Page):
         ),
         padding=ft.Padding(10, 20, 15, 10)
     )
-
     def update_task_view():
         new_cards = []
         task_container.controls.clear()
@@ -559,7 +557,7 @@ def main(page: ft.Page):
                 page.update()
                 update_task_view()
             def open_overdue_dialog(t, e):
-                overdue_bottom_sheet(page, task = t)
+                overdue_bottom_sheet(page, task = t, app_core=tsk, update_task_view=update_task_view)
             def open_delete_dialog(t_id):
                 def confirm_delete(e):
                     tsk.delete_task(t_id)

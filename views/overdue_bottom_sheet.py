@@ -1,5 +1,7 @@
 import flet as ft
-def overdue_bottom_sheet(page: ft.Page, task):
+import datetime
+from datetime import timedelta
+def overdue_bottom_sheet(page: ft.Page, task, app_core, update_task_view):
     page.rtl = True
     header = ft.Container(
         padding = ft.Padding(5, 1, 5, 5),
@@ -39,7 +41,7 @@ def overdue_bottom_sheet(page: ft.Page, task):
             alignment = ft.MainAxisAlignment.CENTER
         )
     )
-    def action_cards(icon_name, icon_color, title, text, bg_color, border_color):
+    def action_cards(icon_name, icon_color, title, text, bg_color, border_color, on_click):
        return ft.Container(
            padding = ft.Padding.symmetric(
                horizontal = 18,
@@ -48,7 +50,9 @@ def overdue_bottom_sheet(page: ft.Page, task):
            border=ft.Border.all(1.5, border_color),
            border_radius = 12,
            rtl = True,
+           ink = True,
            bgcolor= bg_color,
+           on_click= on_click,
             content = ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls = [
@@ -71,15 +75,41 @@ def overdue_bottom_sheet(page: ft.Page, task):
                 ]
             ),
         )
+    def set_today(e):
+        today_str = str(datetime.date.today())
+        task.task_date = today_str
+        page.update()
+        bottom_sheet.open = False
+        update_task_view()
+    def change_date(e):
+        def on_change_date(e):
+            if date_picker.value is not None:
+                corrected_date = date_picker.value + timedelta(days=1)
+                selected_str = str(corrected_date).split()[0]
+                task.task_date = selected_str
+                bottom_sheet.open = False
+                update_task_view()
+                page.update()
+        date_picker = ft.DatePicker(
+            on_change = on_change_date
+        )
+        page.overlay.append(date_picker)
+        date_picker.open = True
+        page.update()
+        bottom_sheet.open = False
+    def del_task(e):
+        app_core.delete_task(task.task_id)
+        bottom_sheet.open = False
+        update_task_view()
     bottom_sheet = ft.BottomSheet(
         ft.Container(
             content =
                 ft.Column(
                     controls = [
                         header,
-                            action_cards(ft.Icons.CALENDAR_TODAY, "#8B5CF6", "برای امروز انجامش بده", 'این کار به لیست امروز منتقل می شود', '#30245F', "#4a3a82"),
-                            action_cards(ft.Icons.CALENDAR_MONTH, "#8B5CF6", 'انتقال به تاریخ دیگه', 'زمان دیگه برای این کار انتخاب کن', '#30245F', "#4a3a82"),
-                            action_cards(ft.Icons.DELETE, 'red', 'حذفش کن', "این کار برای همیشه حذف میشه", '#4e2c3a', '#50293b')
+                            action_cards(ft.Icons.CALENDAR_TODAY, "#8B5CF6", "برای امروز انجامش بده", 'این کار به لیست امروز منتقل می شود', '#30245F', "#4a3a82", set_today),
+                            action_cards(ft.Icons.CALENDAR_MONTH, "#8B5CF6", 'انتقال به تاریخ دیگه', 'زمان دیگه برای این کار انتخاب کن', '#30245F', "#4a3a82", change_date),
+                            action_cards(ft.Icons.DELETE, 'red', 'حذفش کن', "این کار برای همیشه حذف میشه", '#4e2c3a', '#50293b', del_task)
                     ]
                 )
         ),
