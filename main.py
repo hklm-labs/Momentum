@@ -8,7 +8,7 @@ from views.settings_view import settings_view
 from views.reports_view import reports_view
 from views.overdue_bottom_sheet import overdue_bottom_sheet
 class Task:
-    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False):
+    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None):
         self.task_id = task_id
         self.task_name = task_name
         self.task_date = task_date
@@ -16,6 +16,7 @@ class Task:
         self.task_pio = task_pio
         self.task_owner = task_owner
         self.is_done = is_done
+        self.completed_date = completed_date
 
     def show(self):
         print(self.task_name, self.task_pio, self.task_owner, self.is_done)
@@ -35,7 +36,8 @@ class App:
                             task_name=item['task_name'],
                             task_pio=item['task_pio'],
                             task_owner=item['task_owner'],
-                            is_done=item["is_done"]
+                            is_done=item["is_done"],
+                            completed_date=item.get('completed_date')
                         )
                         self.tasks.append(task)
                     self.task_id = data.get('max_id', 0) + 1
@@ -61,6 +63,7 @@ class App:
                     'is_done': task.is_done,
                     'task_time': task.task_time,
                     'task_date': task.task_date,
+                    'completed_date': task.completed_date,
                 })
             final_data = {
                 'tasks': tasks_list,
@@ -103,6 +106,7 @@ class App:
         for task in self.tasks:
             if task.task_id == task_id:
                 task.is_done = True
+                task.completed_date = str(datetime.date.today())
                 self.save_task_to_json()
                 return
         print("cant find it")
@@ -135,7 +139,7 @@ class App:
             self.last_done_date = today_str
         else:
             has_other_done_today = any(
-                t.is_done and t.task_date == today_str for t in self.tasks
+                t.is_done and t.completed_date == today_str for t in self.tasks
             )
             if not has_other_done_today:
                 self.streak_count = max(0, self.streak_count - 1)
@@ -408,7 +412,6 @@ def create_weekdays_row(tsk):
         rtl=True,
         spacing = 5
             )
-
 # GUI
 def main(page: ft.Page):
     tsk = App()
@@ -528,6 +531,7 @@ def main(page: ft.Page):
                 card_opacity = 0.08
             def toggle_checkbox(t, e):
                 t.is_done = e.control.value
+                t.completed_date = str(datetime.date.today()) if t.is_done else None
                 xp_amount = 0
                 old_streak = tsk.streak_count
 
