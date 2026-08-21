@@ -490,15 +490,6 @@ def main(page: ft.Page):
     def trigger_search():
         update_task_view()
     user_info = tsk.get_user_tier()
-    header_tier_icon = ft.Image(src = f"{user_info['icon_dir']}.png", width = 32, height = 32),
-    header_tier_title =  ft.Text('خوش اومدی کاربر مهمان', size=14)
-    header_stars_row = ft.Row(
-        controls=[ft.Icon(
-            ft.Icons.STAR if i < user_info['stars_earned'] else ft.Icons.STAR_BORDER,
-            color='yellow' if i < user_info['stars_earned'] else 'grey',
-            size=13
-        ) for i in range(5)]
-    )
     header = ft.Container(
         content=
         ft.Row(
@@ -510,15 +501,37 @@ def main(page: ft.Page):
                                controls = [
                                  ft.Row(
                                      controls= [
-                                        header_tier_icon,
-                                         header_tier_title,
+                                        ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, size=17),
+                                        ft.Text('خوش اومدی کاربر مهمان', size=14)
                                  ]),
-                                 header_stars_row
+                                 ft.Row(
+                                     controls = [
+                                         ft.Image(src = f"{user_info['icon_dir']}.png", width = 32, height = 32),
+                                         ft.Text(user_info['name'], size=13),
+                                         ft.Row(
+                                             controls = [ft.Icon(
+                                                 ft.Icons.STAR if i < user_info['stars_earned'] else ft.Icons.STAR_BORDER,
+                                                 color = 'yellow' if i < user_info['stars_earned'] else 'grey'
+                                             )for i in range(5)
+                                             ]
+                                         )
+                                     ]
+                                 )
                                ])
                        )
                     ],
                     alignment=ft.MainAxisAlignment.START
                 ),
+                # ft.Row(
+                #     controls=[
+                #         ft.Container(
+                #             content=
+                #             ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#7C4DFF"),
+                #             border=ft.Border.all(1.5, "white"),
+                #             shape=ft.BoxShape.CIRCLE,
+                #         )
+                #     ],
+                # ),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN
         ),
