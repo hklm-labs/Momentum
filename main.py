@@ -452,28 +452,37 @@ def main(page: ft.Page):
             controls=[
                 ft.Row(
                     controls = [
-                        # ft.Container(
-                        #     content=ft.Icon(ft.Icons.AUTO_AWESOME, size=20, color="white"),
-                        #     bgcolor="#7C4DFF",
-                        #     shape=ft.BoxShape.CIRCLE,
-                        #     width=40,
-                        #     height=40,
-                        # ),
-                        ft.Text("برنامه ریزی کن، انجام بده، به هدفات برس✨", size=13,
-                                color=ft.Colors.ON_SURFACE_VARIANT),
+                       ft.Container(
+                           content = ft.Column(
+                               controls = [
+                                 ft.Row(
+                                     controls= [
+                                        ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, size=17),
+                                        ft.Text('خوش اومدی کاربر مهمان', size=14)
+                                 ]),
+                                 ft.Row(
+                                     controls = [
+                                         ft.Image(src = 'assets/Icon_T1.png', width = 32, height = 32),
+                                         ft.Text('جوینده', size=13),
+                                         ft.Row(
+                                             controls = [ft.Icon(ft.Icons.STAR, color='yellow',size=13), ft.Icon(ft.Icons.STAR,color='yellow',size=13), ft.Icon(ft.Icons.STAR,color='yellow',size=13), ft.Icon(ft.Icons.STAR_BORDER,size=13), ft.Icon(ft.Icons.STAR_BORDER,size=13)])
+                                     ]
+                                 )
+                               ])
+                       )
                     ],
                     alignment=ft.MainAxisAlignment.START
                 ),
-                ft.Row(
-                    controls=[
-                        ft.Container(
-                            content=
-                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#7C4DFF"),
-                            border=ft.Border.all(1.5, "white"),
-                            shape=ft.BoxShape.CIRCLE,
-                        )
-                    ],
-                ),
+                # ft.Row(
+                #     controls=[
+                #         ft.Container(
+                #             content=
+                #             ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#7C4DFF"),
+                #             border=ft.Border.all(1.5, "white"),
+                #             shape=ft.BoxShape.CIRCLE,
+                #         )
+                #     ],
+                # ),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN
         ),
@@ -1111,16 +1120,24 @@ def main(page: ft.Page):
         ],
     )
     def show_streak_alert(page, tsk):
+        def close_alert(e):
+            alert.open = False
+            page.update()
         if tsk.streak_burned:
+            def close_alert(e):
+                alert.open = False
+                page.update()
             alert = ft.AlertDialog(
                 title = ft.Text('استریکت رو از دست دادی!😢', rtl=True),
                 content = ft.Text("استریکت از دست رفت! آماده ای از اول درستش کنیم؟⚡", rtl=True),
                 actions = [
-                    ft.TextButton('دوباره از اول شروع میکنم🔥', on_click=lambda e:page.close(alert))
+                    ft.TextButton('دوباره از اول شروع میکنم🔥', on_click=close_alert)
                 ],
                 actions_alignment = ft.MainAxisAlignment.END
             )
             tsk.streak_burned = False
+            page.overlay.append(alert)
+            alert.open = True
             page.update()
     tsk.check_and_reset_streak()
     update_task_view()
