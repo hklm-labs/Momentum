@@ -341,7 +341,6 @@ def create_streak_dashboard(tsk, page=None):
         margin=ft.Margin.only(bottom=10)
     )
     return dashboard_card
-
 def create_weekdays_row(tsk):
     completed_days = tsk.get_completed_weekdays()
     active_streak_days = tsk.get_active_streak_weekdays()
@@ -412,6 +411,48 @@ def create_weekdays_row(tsk):
         rtl=True,
         spacing = 5
             )
+def get_user_tier(self):
+    tiers=[
+        {"name": 'جوینده', 'icon_dir': 'assets/Icon_T1', 'color': "#22C55E", "min_xp":0, "min_streak":0},
+        {"name": 'جوانه', 'icon_dir': 'assets/Icon_T2', 'color': "#A3E635", "min_xp": 500, "min_streak": 3},
+        {"name": 'استوار', 'icon_dir': 'assets/Icon_T3', 'color': "#3B82F6", "min_xp": 1000, "min_streak": 7},
+        {"name": 'پایدار', 'icon_dir': 'assets/Icon_T4', 'color': "#8B5CF6", "min_xp": 2000, "min_streak": 14},
+        {"name": 'افسانه', 'icon_dir': 'assets/Icon_T5', 'color': "#F59E0B", "min_xp": 3500, "min_streak": 21},
+        {"name": 'اسطوره', 'icon_dir': 'assets/Icon_T6', 'color': "#EC4899", "min_xp": 5000, "min_streak": 30}
+    ]
+    current_tier =  tiers[0]
+    next_tier = None
+    stars_earned = 0
+    for i, tier in enumerate(tiers):
+        if self.xp >= tier["min_xp"] and self.streak_count >= tier['min_streak']:
+            current_tier = tier
+            next_tier = tiers[i + 1] if i + 1 < len(tiers) else None
+            break
+    if next_tier:
+        xp_progress = (self.xp - current_tier["min_xp"]) / (next_tier["min_xp"] - current_tier["min_xp"])
+        streak_progress = (self.streak_count - current_tier["min_streak"]) / (next_tier["min_streak"] - current_tier["min_streak"])
+        overall_progress = max(0.0, min(xp_progress, streak_progress, 1.0))
+        stars_earned = round(overall_progress * 5)
+        missing_xp = max(0, next_tier["min_xp"] - self.xp)
+        missing_streak = max(0, next_tier["min_streak"] - self.streak_count)
+        next_name = next_tier["name"]
+    else:
+        overall_progress = 1.0
+        missing_xp = 0
+        missing_streak = 0
+        stars_earned = 5
+        next_name = "حداکثر رتبه"
+    return {
+        "name": current_tier["name"],
+        "icon_dir": current_tier["icon_dir"],
+        "color": current_tier["color"],
+        "progress": overall_progress,
+        "stars_earned": stars_earned,
+        "next_tier_name": next_name,
+        "missing_xp": missing_xp,
+        "missing_streak": missing_streak,
+    }
+
 # GUI
 def main(page: ft.Page):
     tsk = App()
