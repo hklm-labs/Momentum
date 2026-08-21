@@ -519,7 +519,7 @@ def main(page: ft.Page):
                 card_bg = ft.Colors.with_opacity(0.15, "RED")
                 card_opacity = 0.10
                 text_style = ft.TextStyle(color=ft.Colors.ON_SURFACE, weight=ft.FontWeight.BOLD)
-                card_border = ft.Border.all(1.5, 'RED')
+                card_border = ft.Border.all(3, 'RED')
             else:
                 card_bg = ft.Colors.SURFACE_CONTAINER_HIGH
                 text_style = ft.TextStyle(
