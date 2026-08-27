@@ -454,8 +454,6 @@ def create_weekdays_row(tsk):
         rtl=True,
         spacing = 5
             )
-
-
 # GUI
 def main(page: ft.Page):
     tsk = App()
@@ -499,8 +497,15 @@ def main(page: ft.Page):
             size=13
         ) for i in range(5)]
     )
+    def go_to_reports(e):
+        content_area.content = reports_view(page, app_core= tsk)
+        header.visible = False
+        page.floating_action_button.visible = False
+        page.navigation_bar.selected_index = 2
+        page.update()
     header_xp_text = ft.Text(f"{tsk.xp}", size=12)
     header = ft.Container(
+        on_click =go_to_reports,
         content=
         ft.Row(
             controls=[
@@ -525,17 +530,14 @@ def main(page: ft.Page):
                                      header_stars_row,
                                      ft.VerticalDivider(width=1, color=ft.Colors.WHITE),
                                      header_xp_text,
-                                     ft.Icon(ft.Icons.STAR_ROUNDED,color='amber', size=13)
+                                     ft.Image(src='assets/xp_icon.png')
                              ],
                                  expand = True
                              ),
                                 border_radius = 12,
                                  bgcolor = '#292442',
                                  height = 42,
-                                 # width = 265,
-                                 padding = 8,
-                                 expand=True
-                             )
+                                 padding = 8,                             )
                            ],
                             expand = True
                       )
