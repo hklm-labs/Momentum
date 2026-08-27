@@ -238,7 +238,7 @@ class App:
             xp_progress = (self.xp - current_tier["min_xp"]) / (next_tier["min_xp"] - current_tier["min_xp"])
             streak_progress = (self.streak_count - current_tier["min_streak"]) / (
                         next_tier["min_streak"] - current_tier["min_streak"])
-            overall_progress = max(0.0, min(xp_progress, streak_progress, 1.0))
+            overall_progress = max(0.0, max(xp_progress, streak_progress, 0.0), 1.0)
             stars_earned = round(overall_progress * 5)
             missing_xp = max(0, next_tier["min_xp"] - self.xp)
             missing_streak = max(0, next_tier["min_streak"] - self.streak_count)
@@ -499,6 +499,7 @@ def main(page: ft.Page):
             size=13
         ) for i in range(5)]
     )
+    header_xp_text = ft.Text(f"{tsk.xp}", size=12)
     header = ft.Container(
         content=
         ft.Row(
@@ -510,23 +511,34 @@ def main(page: ft.Page):
                             ft.Row(
                                 controls = [
                                     ft.Container(
-                                        content=ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=17.5),
+                                        content=ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=19.5),
                                         shape=ft.BoxShape.CIRCLE,
-                                        # width=40,
-                                        # height=40,
                                         border = ft.Border.all(1, user_info['color'])
                                     ),
                                     ft.Text('خوش اومدی کاربر مهمان', size=14)
                                 ]
                             ),
-                             ft.Row(
+                             ft.Container( content =ft.Row(
                                  controls= [
-                                    header_tier_icon,
+                                     header_tier_icon,
                                      header_tier_title,
                                      header_stars_row,
-                                     ft.Text(f"{tsk.xp}", size=12)
-                             ]),
-                           ])
+                                     ft.VerticalDivider(width=1, color=ft.Colors.WHITE),
+                                     header_xp_text,
+                                     ft.Icon(ft.Icons.STAR_ROUNDED,color='amber', size=13)
+                             ],
+                                 expand = True
+                             ),
+                                border_radius = 12,
+                                 bgcolor = '#292442',
+                                 height = 42,
+                                 # width = 265,
+                                 padding = 8,
+                                 expand=True
+                             )
+                           ],
+                            expand = True
+                      )
                     ],
                     alignment=ft.MainAxisAlignment.START
                 ),
@@ -536,6 +548,17 @@ def main(page: ft.Page):
         padding=ft.Padding(10, 20, 15, 10)
     )
     def update_task_view():
+        new_user_info = tsk.get_user_tier()
+        header_tier_icon.src = f"{new_user_info['icon_dir']}.png"
+        header_tier_title.value = new_user_info['name']
+        header_stars_row.controls = [
+            ft.Icon(
+                ft.Icons.STAR if i < new_user_info['stars_earned'] else ft.Icons.STAR_BORDER,
+                color='yellow' if i < new_user_info['stars_earned'] else 'grey',
+                size=13
+            ) for i in range(5)
+        ]
+        header_xp_text.value = str(tsk.xp)
         new_cards = []
         task_container.controls.clear()
         search_query = search_input.value.strip().lower() if 'search_input' in locals() or globals() else ""
