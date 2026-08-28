@@ -233,12 +233,12 @@ class App:
             if self.xp >= tier["min_xp"] and self.streak_count >= tier['min_streak']:
                 current_tier = tier
                 next_tier = tiers[i + 1] if i + 1 < len(tiers) else None
-                break
+                # break
         if next_tier:
             xp_progress = (self.xp - current_tier["min_xp"]) / (next_tier["min_xp"] - current_tier["min_xp"])
             streak_progress = (self.streak_count - current_tier["min_streak"]) / (
                         next_tier["min_streak"] - current_tier["min_streak"])
-            overall_progress = max(0.0, max(xp_progress, streak_progress, 0.0), 1.0)
+            overall_progress = min(1.0, max(0.0, xp_progress))
             stars_earned = round(overall_progress * 5)
             missing_xp = max(0, next_tier["min_xp"] - self.xp)
             missing_streak = max(0, next_tier["min_streak"] - self.streak_count)
