@@ -15,10 +15,9 @@ def reports_view(page: ft.Page, app_core):
         padding=ft.Padding(10, 30, 15, 10)
     )
     def create_gamification_card(tsk):
-        xp_per_level = 100
-        current_level = (tsk.xp // xp_per_level) +1
-        xp_in_current_level = tsk.xp % xp_per_level
-        xp_needed_for_next = xp_per_level - xp_in_current_level
+        tier_info = tsk.get_user_tier()
+        current_level = tier_info['name']
+        xp_missing = tier_info['missing_xp']
         completed_today = tsk.get_today_completed_count()
         remaining_today = tsk.get_today_remaining_count()
         total_today = completed_today + remaining_today
@@ -43,16 +42,93 @@ def reports_view(page: ft.Page, app_core):
             return completed_this_month
         monthly_tasks = real_stats()
         monthly_count = len(monthly_tasks)
+        def weekly_stats(tsk):
+            today = datetime.date.today()
+            today_weekday = today.weekday()
+            days_since_saturday = (today_weekday - 5) % 7
+            saturday_of_this_week = today - datetime.timedelta(days=days_since_saturday)
+            weekly_data = []
+            max_task = 1
+            weekdays = [
+                {"label": "ش", "index": 5},
+                {"label": "ی", "index": 6},
+                {"label": "د", "index": 0},
+                {"label": "س", "index": 1},
+                {"label": "چ", "index": 2},
+                {"label": "پ", "index": 3},
+                {"label": "ج", "index": 4},
+            ]
+            for day in weekdays:
+                day_index = day['index']
+                date_of_day = saturday_of_this_week + datetime.timedelta(
+                days=day_index - 5 if day_index >= 5 else day_index + 2)
+                date_str = str(date_of_day)
+                total_weekday_tasks = sum(1 for task in tsk.tasks if task.task_date == date_str)
+                completed_tasks = sum(1 for task in tsk.tasks if task.is_done and task.task_date == date_str)
+                weekly_data.append({
+                    "label": day["label"],
+                    "total": total_weekday_tasks,
+                    "completed": completed_tasks,
+                    "date": date_str
+                })
+                if total_weekday_tasks > max_task:
+                    max_task = total_weekday_tasks
+
+            def weekly_report(label, progress, tasks_done, is_today=False):
+                bar_height = 70
+                bar_width = 18
+                min_fill = 6
+                fill_height = max(bar_height * min(max(progress, 0), 1), min_fill)
+                bar_fill = ft.Container(
+                    width=bar_width,
+                    height=fill_height,
+                    bgcolor="#7C4DFF",
+                    border_radius=8,
+                    animate=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
+                )
+
+                bar_track = ft.Container(
+                    width=bar_width,
+                    height=bar_height,
+                    alignment=ft.Alignment.BOTTOM_CENTER,
+                    content=bar_fill,
+                )
+                return ft.Column(
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT, size=14),
+                        bar_track,
+                        ft.Text(tasks_done, color=ft.Colors.ON_SURFACE_VARIANT, size=12)
+                    ]
+                )
+
+            weekly_controls = []
+            for data in weekly_data:
+                progress = data["completed"] / data["total"] if data["total"] > 0 else 0
+                is_today = data["date"] == str(today)
+                weekly_controls.append(
+                    weekly_report(
+                        data["label"],
+                        progress,
+                        data["completed"],
+                        is_today
+                    )
+                )
+            return ft.Row(
+                controls=weekly_controls,
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                spacing = 0
+            )
 
         def stat_item(icon , icon_color, value, label):
             return ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing = 2,
                 controls = [
                     ft.Icon(icon, color=icon_color, size=18),
                     ft.Text(value, size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE_VARIANT),
-                    ft.Text(label, size=10, color=ft.Colors.ON_SURFACE_VARIANT)
+                    ft.Text(label, size=5, color=ft.Colors.ON_SURFACE_VARIANT)
                 ],
-                spacing = 2
             )
         card_1 = ft.Container(
             padding = 18,
@@ -81,12 +157,10 @@ def reports_view(page: ft.Page, app_core):
                                         ft.VerticalDivider(width=1, color=ft.Colors.with_opacity(0.15,ft.Colors.ON_SURFACE)),
                                         ft.Container(content=stat_item(ft.Icons.MILITARY_TECH_ROUNDED, "#7C4DFF", current_level,"سطح"), expand=True),
                                         ft.VerticalDivider(width=1, color=ft.Colors.with_opacity(0.15,ft.Colors.ON_SURFACE)),
-                                        ft.Container(content = stat_item(ft.Icons.TRENDING_UP_ROUNDED, ft.Colors.GREEN_400, xp_needed_for_next, "سطح بعدی"), expand = True),
+                                        ft.Container(content = stat_item(ft.Icons.TRENDING_UP_ROUNDED, ft.Colors.GREEN_400, xp_missing, "سطح بعدی"), expand = True),
                                        ],
                                     alignment=ft.MainAxisAlignment.SPACE_AROUND,
-                                    spacing = 6,
-                                    height = 55
-                                    )
+                                    spacing = 6,                                    )
 
                                 ],
                                 expand=True,
@@ -234,35 +308,6 @@ def reports_view(page: ft.Page, app_core):
                         ]
                     )
         )
-        def weekly_report(text, progress, tasks_done):
-            bar_height = 70
-            bar_width = 22
-            min_fill = 6
-
-            fill_height = max(bar_height * min(max(progress, 0), 1), min_fill)
-
-            bar_fill = ft.Container(
-                width=bar_width,
-                height=fill_height,
-                bgcolor="#7C4DFF",
-                border_radius=8,
-                animate=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
-            )
-
-            bar_track = ft.Container(
-                width=bar_width,
-                height=bar_height,
-                alignment=ft.Alignment.BOTTOM_CENTER,
-                content=bar_fill,
-            )
-            return ft.Column(
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                controls = [
-                    ft.Text(text, color=ft.Colors.ON_SURFACE_VARIANT, size=14),
-                    bar_track,
-                    ft.Text(tasks_done, color=ft.Colors.ON_SURFACE_VARIANT, size=12)
-                ]
-            )
 
         card_3 = ft.Container(
             padding=18,
@@ -284,18 +329,7 @@ def reports_view(page: ft.Page, app_core):
                             ft.Text('عملکرد هفته' , color=ft.Colors.ON_SURFACE_VARIANT, size=15),
                         ]
                     ),
-                    ft.Row(
-                        controls= [
-                            weekly_report('ش', 0.43, 4),
-                            weekly_report('ی', 0.58, 6),
-                            weekly_report('د', 0.20, 2),
-                            weekly_report('س', 0.78, 5),
-                            weekly_report('چ', 0.55, 4),
-                            weekly_report('پ', 0.0, 0),
-                            weekly_report('ج', 0.35, 3),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN
-                    ),
+                    weekly_stats(tsk),
                     ft.Container(
                         content =
                         ft.Row(

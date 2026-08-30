@@ -233,7 +233,6 @@ class App:
             if self.xp >= tier["min_xp"] and self.streak_count >= tier['min_streak']:
                 current_tier = tier
                 next_tier = tiers[i + 1] if i + 1 < len(tiers) else None
-                # break
         if next_tier:
             xp_progress = (self.xp - current_tier["min_xp"]) / (next_tier["min_xp"] - current_tier["min_xp"])
             streak_progress = (self.streak_count - current_tier["min_streak"]) / (
