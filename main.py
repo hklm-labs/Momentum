@@ -8,7 +8,7 @@ from views.settings_view import settings_view
 from views.reports_view import reports_view
 from views.overdue_bottom_sheet import overdue_bottom_sheet
 class Task:
-    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None):
+    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None, ):
         self.task_id = task_id
         self.task_name = task_name
         self.task_date = task_date
@@ -18,8 +18,9 @@ class Task:
         self.is_done = is_done
         self.completed_date = completed_date
 
-    def show(self):
-        print(self.task_name, self.task_pio, self.task_owner, self.is_done)
+
+    # def show(self):
+    #     print(self.task_name, self.task_pio, self.task_owner, self.is_done)
 
 class App:
     def load_tasks_from_json(self):
@@ -37,12 +38,14 @@ class App:
                             task_pio=item['task_pio'],
                             task_owner=item['task_owner'],
                             is_done=item["is_done"],
-                            completed_date=item.get('completed_date')
+                            completed_date=item.get('completed_date'),
                         )
                         self.tasks.append(task)
                     self.task_id = data.get('max_id', 0) + 1
                     stats = data.get('user_stats', {})
                     self.xp = stats.get('xp', 0)
+                    self.daily_xp_earned =  stats.get('daily_xp_earned', 0)
+                    self.last_xp_date = stats.get('last_xp_date', "")
                     self.streak_count = stats.get('streak', 0)
                     self.last_done_date = stats.get('last_done_date', "")
             except Exception as e:
@@ -72,7 +75,8 @@ class App:
                     "xp": self.xp,
                     'streak': self.streak_count,
                     'last_done_date': self.last_done_date,
-                }
+                    "daily_xp_earned": self.daily_xp_earned,
+                    "last_xp_date": self.last_xp_date                }
             }
             with open(self.file_path, 'w', encoding='utf-8') as file:
                 json.dump(final_data, file, ensure_ascii=False, indent=4)
@@ -84,8 +88,12 @@ class App:
         self.tasks = []
         self.task_id = 1
         self.xp =0
+        self.daily_xp_earned = 0
+        self.last_xp_date = ""
+
         self.streak_count = 0
         self.last_done_date = ""
+
         self.streak_burned = False
         self.load_tasks_from_json()
 
@@ -513,6 +521,7 @@ def main(page: ft.Page):
                       ft.Column(
                            controls = [
                             ft.Row(
+                                margin=ft.Margin.only(right=51),
                                 controls = [
                                     ft.Container(
                                         content=ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=19.5),
@@ -520,7 +529,7 @@ def main(page: ft.Page):
                                         border = ft.Border.all(1, user_info['color'])
                                     ),
                                     ft.Text('خوش اومدی کاربر مهمان', size=14)
-                                ]
+                                ],
                             ),
                              ft.Container( content =ft.Row(
                                  controls= [
@@ -536,7 +545,7 @@ def main(page: ft.Page):
                                 border_radius = 12,
                                  bgcolor = '#292442',
                                  height = 42,
-                                 padding = 8,                             )
+                                 padding = 8,)
                            ],
                             expand = True
                       )
@@ -612,26 +621,51 @@ def main(page: ft.Page):
             def toggle_checkbox(t, e):
                 t.is_done = e.control.value
                 t.completed_date = str(datetime.date.today()) if t.is_done else None
-                xp_amount = 0
-                old_streak = tsk.streak_count
+                today = str(datetime.date.today())
+                xp_cap = 150
 
-                tsk.update_streak_logic(is_done=t.is_done)
                 if t.task_pio == 'بالا':
                     xp_amount = 30
                 elif t.task_pio == 'متوسط':
                     xp_amount = 20
                 elif t.task_pio == 'پایین':
                     xp_amount = 10
+                else:
+                    xp_amount = 0
 
-                if t.is_done == True:
-                    tsk.xp += xp_amount
+                if tsk.last_xp_date != today:
+                    tsk.daily_xp_earned = 0
+                    tsk.last_xp_date = today
+
+                old_streak = tsk.streak_count
+                tsk.update_streak_logic(is_done=t.is_done)
+
+                # if t.is_done:
+                #     remaining = max(0, xp_cap - tsk.daily_xp_earned)
+                #     actual_gain = min(xp_amount, remaining)
+                #     tsk.xp += actual_gain
+                #     tsk.daily_xp_earned += actual_gain
+                #     if tsk.streak_count >= old_streak:
+                #         try:
+                #             page.run_task(haptic.medium_impact)
+                #         except:
+                #             pass
+                # else:
+                #     tsk.xp = max(0, tsk.xp - xp_amount)
+                #     tsk.daily_xp_earned = max(0, tsk.daily_xp_earned - xp_amount)
+                if t.is_done:
+                    remaining = max(0, xp_cap - tsk.daily_xp_earned)
+                    actual_gain = min(xp_amount, remaining)
+                    tsk.xp += actual_gain
+                    tsk.daily_xp_earned += actual_gain
                     if tsk.streak_count >= old_streak:
                         try:
-                           page.run_task(haptic.medium_impact)
+                            page.run_task(haptic.medium_impact)
                         except:
                             pass
                 else:
                     tsk.xp = max(0, tsk.xp - xp_amount)
+                    tsk.daily_xp_earned = max(0, tsk.daily_xp_earned - xp_amount)
                 tsk.save_task_to_json()
                 content_area.content = ft.Column(
                     controls=[create_streak_dashboard(tsk, page), search_sec, filter_row, task_container],

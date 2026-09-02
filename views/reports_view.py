@@ -127,7 +127,7 @@ def reports_view(page: ft.Page, app_core):
                 controls = [
                     ft.Icon(icon, color=icon_color, size=18),
                     ft.Text(value, size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE_VARIANT),
-                    ft.Text(label, size=5, color=ft.Colors.ON_SURFACE_VARIANT)
+                    ft.Text(label, size=12, color=ft.Colors.ON_SURFACE_VARIANT)
                 ],
             )
         card_1 = ft.Container(
