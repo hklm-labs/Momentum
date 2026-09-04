@@ -44,6 +44,7 @@ class App:
                         self.tasks.append(task)
                     self.task_id = data.get('max_id', 0) + 1
                     stats = data.get('user_stats', {})
+                    self.unlocked_badges = data.get('unlocked_badges', [])
                     self.earned_badges = data.get('earned_badges', [])
                     self.xp = stats.get('xp', 0)
                     self.daily_xp_earned =  stats.get('daily_xp_earned', 0)
@@ -78,6 +79,7 @@ class App:
                     "xp": self.xp,
                     'streak': self.streak_count,
                     'last_done_date': self.last_done_date,
+                    'unlocked_badges': self.unlocked_badges,
                     "daily_xp_earned": self.daily_xp_earned,
                     "last_xp_date": self.last_xp_date                }
             }
@@ -97,6 +99,7 @@ class App:
         self.last_done_date = ""
         self.streak_burned = False
         self.earned_badges = []
+        self.unlocked_badges = []
         self.load_tasks_from_json()
 
     def show_tasks(self):
