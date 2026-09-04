@@ -7,6 +7,7 @@ import asyncio
 from views.settings_view import settings_view
 from views.reports_view import reports_view
 from views.overdue_bottom_sheet import overdue_bottom_sheet
+from badges import check_new_badges
 class Task:
     def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None, ):
         self.task_id = task_id
@@ -117,7 +118,8 @@ class App:
                 task.is_done = True
                 task.completed_date = str(datetime.date.today())
                 self.save_task_to_json()
-                return
+                new_badges = check_new_badges(self)
+                return new_badges
         print("cant find it")
 
     def delete_task(self, task_id):
