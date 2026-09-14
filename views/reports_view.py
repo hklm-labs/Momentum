@@ -74,7 +74,6 @@ def reports_view(page: ft.Page, app_core):
                 })
                 if total_weekday_tasks > max_task:
                     max_task = total_weekday_tasks
-
             def weekly_report(label, progress, tasks_done, is_today=False):
                 bar_height = 70
                 bar_width = 18
@@ -87,7 +86,6 @@ def reports_view(page: ft.Page, app_core):
                     border_radius=8,
                     animate=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
                 )
-
                 bar_track = ft.Container(
                     width=bar_width,
                     height=bar_height,
@@ -102,7 +100,6 @@ def reports_view(page: ft.Page, app_core):
                         ft.Text(tasks_done, color=ft.Colors.ON_SURFACE_VARIANT, size=12)
                     ]
                 )
-
             weekly_controls = []
             for data in weekly_data:
                 progress = data["completed"] / data["total"] if data["total"] > 0 else 0
@@ -138,7 +135,7 @@ def reports_view(page: ft.Page, app_core):
             return ft.Container(
                     border = ft.Border.all(0.5, color="grey"),
                     border_radius = 14,
-
+                    expand = True,
                     padding = 6,
                     content = ft.Column(
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -147,14 +144,15 @@ def reports_view(page: ft.Page, app_core):
                         margin = 8,
                         controls = [
                             ft.Image(src = f"{icon_path}.png", width = 40, height = 40),
-                            ft.Text(f"{badge['name']}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+                            ft.Text(f"{badge['name']}", size=10, max_lines=1, color=ft.Colors.ON_SURFACE_VARIANT)
                         ]
             ))
+
         unlocked_badges = [b for b in all_badges if b["id"] in tsk.unlocked_badges]
         locked_badges = [b for b in all_badges if b["id"] not in tsk.unlocked_badges]
         display_badges = unlocked_badges[:4]
-        if not display_badges:
-            display_badges = locked_badges[:4]
+        if len(display_badges) < 4:
+            display_badges += locked_badges[:4 - len(display_badges)]
         card_1 = ft.Container(
             padding = 18,
             border_radius = 20,
@@ -396,11 +394,10 @@ def reports_view(page: ft.Page, app_core):
                         content = ft.Row(
                             controls=[badges_item(badge) for badge in display_badges],
                             alignment = ft.MainAxisAlignment.SPACE_BETWEEN,
+                            spacing = 8,
                             expand = True
                         ),
-                        border_radius = 14,
                         expand = True,
-                        border = ft.Border.all(1.5, ft.Colors.GREY),
                         margin = ft.Margin.only(top=8)
                     )
                 ]

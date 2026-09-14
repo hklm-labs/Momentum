@@ -233,12 +233,12 @@ class App:
 
     def get_user_tier(self):
         tiers = [
-            {"name": 'جوینده', 'icon_dir': 'assets/Icon_T1', 'color': "#22C55E", "min_xp": 0, "min_streak": 0},
-            {"name": 'جوانه', 'icon_dir': 'assets/Icon_T2', 'color': "#A3E635", "min_xp": 500, "min_streak": 3},
-            {"name": 'استوار', 'icon_dir': 'assets/Icon_T3', 'color': "#3B82F6", "min_xp": 1000, "min_streak": 7},
-            {"name": 'پایدار', 'icon_dir': 'assets/Icon_T4', 'color': "#8B5CF6", "min_xp": 2000, "min_streak": 14},
-            {"name": 'افسانه', 'icon_dir': 'assets/Icon_T5', 'color': "#F59E0B", "min_xp": 3500, "min_streak": 21},
-            {"name": 'اسطوره', 'icon_dir': 'assets/Icon_T6', 'color': "#EC4899", "min_xp": 5000, "min_streak": 30}
+            {"name": 'جوینده', 'icon_dir': 'Icon_T1', 'color': "#22C55E", "min_xp": 0, "min_streak": 0},
+            {"name": 'جوانه', 'icon_dir': 'Icon_T2', 'color': "#A3E635", "min_xp": 500, "min_streak": 3},
+            {"name": 'استوار', 'icon_dir': 'Icon_T3', 'color': "#3B82F6", "min_xp": 1000, "min_streak": 7},
+            {"name": 'پایدار', 'icon_dir': 'Icon_T4', 'color': "#8B5CF6", "min_xp": 2000, "min_streak": 14},
+            {"name": 'افسانه', 'icon_dir': 'Icon_T5', 'color': "#F59E0B", "min_xp": 3500, "min_streak": 21},
+            {"name": 'اسطوره', 'icon_dir': 'Icon_T6', 'color': "#EC4899", "min_xp": 5000, "min_streak": 30}
         ]
         current_tier = tiers[0]
         next_tier = None
@@ -544,7 +544,7 @@ def main(page: ft.Page):
                                      header_stars_row,
                                      ft.VerticalDivider(width=1, color=ft.Colors.WHITE),
                                      header_xp_text,
-                                     ft.Image(src='assets/xp_icon.png')
+                                     ft.Image(src='xp_icon.png')
                              ],
                                  expand = True
                              ),
@@ -556,10 +556,10 @@ def main(page: ft.Page):
                             expand = True
                       )
                     ],
-                    alignment=ft.MainAxisAlignment.START
+                    alignment=ft.MainAxisAlignment.CENTER
                 ),
             ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN
+            alignment=ft.MainAxisAlignment.CENTER
         ),
         padding=ft.Padding(10, 20, 15, 10)
     )
