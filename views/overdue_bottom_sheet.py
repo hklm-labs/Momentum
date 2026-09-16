@@ -17,7 +17,6 @@ def overdue_bottom_sheet(page: ft.Page, task, app_core, update_task_view):
                     padding = ft.Padding(0,10,0,18),
                     margin = ft.Margin.only(top=10, bottom=1.8)
                 ),
-                # ft.Icon(ft.Icons.RUNNING_WITH_ERRORS, color= 'Red'),
                 ft.Row(
                     height = 45,
                     controls = [

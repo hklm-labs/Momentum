@@ -1,5 +1,5 @@
 import flet as ft
-
+import textwrap
 def settings_view(page: ft.Page, app_core):
     def clear_all_tasks(e):
         def confirm_clear(e_confirm):
@@ -32,6 +32,70 @@ def settings_view(page: ft.Page, app_core):
         page.theme_mode = ft.ThemeMode.DARK if page.theme_mode == ft.ThemeMode.LIGHT else ft.ThemeMode.LIGHT
         page.theme_transition_time = 300
         page.update()
+    def about_us_button(e):
+        page.show_dialog(about_us)
+        page.update()
+    def about_us_close(e):
+        about_us.open = False
+    about_us = ft.BottomSheet(
+        content =
+        ft.Container(
+            # height = 350,
+            content = ft.Column(
+                controls = [
+                    ft.Container(
+                        ft.Icon(ft.Icons.INFO, size=55),
+                        alignment=ft.Alignment.CENTER,
+                        border = ft.Border.all(1.5, color="#7C4DFF"),
+                        border_radius = 25,
+                        shape = ft.BoxShape.CIRCLE,
+                        margin = ft.Margin.only(top=12)
+                    ),
+                    ft.Container(
+                        padding=ft.Padding.all(10),
+                        border = ft.Border.all(1, color="#7C4DFF"),
+                        bgcolor = "#F3F0FF",
+                        content =
+                        ft.Text(
+                            textwrap.dedent("""
+                            این برنامه توسط برنامه نویس های مستقل ساخته شده است
+                            برای حمایت از نرم افزار ما و اضافه کردن ویژگی های جدید لطفا در بخش نظرات
+                            5 ستاره بدید و نظرات خودتون رو بگید
+                            اگه براتون ممکنه حمایت مالی خیلی کمک می کنه:)
+                            email: hklm_labs@gmail.com
+                            github: url/github_link_probably
+                            
+                            با تشکر از همه هوش مصنوعی هایی که مارا در ساخت این برنامه یاری کردند
+                            """).strip(),
+                            rtl = True,
+                            expand = True,
+                            size = 13.5
+                        )
+                    ),
+                    ft.Row(
+                        expand = True,
+                        controls = [
+                            ft.Button(
+                                'بستن این پنجره',
+                                on_click = about_us_close,
+                                color='white',
+                                bgcolor="#7C4DFF",
+                                expand = True
+                            ),
+                            ft.Button(
+                                'درگاه حمایت مالی',
+                                color = 'white',
+                                bgcolor = "#7C4DFF",
+                                expand = True,
+                            )
+                        ]
+                    )
+                ]
+            )
+        )
+    )
+
+
 
     def create_card(title, subtitle, icon, icon_color, icon_bg, trailing=None, disabled=False, on_click=None):
         return ft.Container(
@@ -110,7 +174,7 @@ def settings_view(page: ft.Page, app_core):
 
                         create_card("درباره ما", "ارتباط با ما و گزارش مشکلات",
                                     ft.Icons.INFO, "#7C4DFF", ft.Colors.SURFACE_CONTAINER_HIGHEST,
-                                    on_click=lambda e: print("درباره ما")),
+                                    on_click= about_us_button),
 
                         create_card("امتیاز دادن به ما", "با امتیاز دادن از نرم افزار ما حمایت کنید :)",
                                     ft.Icons.STAR, "#7C4DFF", ft.Colors.SURFACE_CONTAINER_HIGHEST,
