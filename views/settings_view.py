@@ -40,21 +40,34 @@ def settings_view(page: ft.Page, app_core):
     about_us = ft.BottomSheet(
         content =
         ft.Container(
-            # height = 350,
             content = ft.Column(
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment = ft.CrossAxisAlignment.CENTER,
                 controls = [
-                    ft.Container(
-                        ft.Icon(ft.Icons.INFO, size=55),
-                        alignment=ft.Alignment.CENTER,
-                        border = ft.Border.all(1.5, color="#7C4DFF"),
-                        border_radius = 25,
-                        shape = ft.BoxShape.CIRCLE,
-                        margin = ft.Margin.only(top=12)
+                    # ft.Column(
+                    #     alignment=ft.MainAxisAlignment.CENTER,
+                    #     horizontal_alignment = ft.CrossAxisAlignment.CENTER,
+                    #     controls = [
+                            # ft.Container(
+                            #     ft.Icon(ft.Icons.INFO, size=55),
+                            #     alignment=ft.Alignment.CENTER,
+                            #     border=ft.Border.all(1.5, color="#7C4DFF"),
+                            #     border_radius=25,
+                            #     shape=ft.BoxShape.CIRCLE,
+                            #     margin=ft.Margin.only(top=12)
+                            # ),
+                    ft.Text(
+                        "درباره ما",
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                        size=18,
+                        margin=ft.Margin.only(top=9)
+
                     ),
                     ft.Container(
                         padding=ft.Padding.all(10),
                         border = ft.Border.all(1, color="#7C4DFF"),
-                        bgcolor = "#F3F0FF",
+                        border_radius = 15,
+                        bgcolor = "gray",
                         content =
                         ft.Text(
                             textwrap.dedent("""
@@ -62,28 +75,62 @@ def settings_view(page: ft.Page, app_core):
                             برای حمایت از نرم افزار ما و اضافه کردن ویژگی های جدید لطفا در بخش نظرات
                             5 ستاره بدید و نظرات خودتون رو بگید
                             اگه براتون ممکنه حمایت مالی خیلی کمک می کنه:)
-                            email: hklm_labs@gmail.com
-                            github: url/github_link_probably
-                            
+
                             با تشکر از همه هوش مصنوعی هایی که مارا در ساخت این برنامه یاری کردند
                             """).strip(),
                             rtl = True,
                             expand = True,
                             size = 13.5
-                        )
+                        ),
+                    ),
+                    ft.Column(
+                        controls = [
+                            ft.Container(
+                                expand=True,
+                                content=ft.Row(
+                                    expand = True,
+                                    rtl = True,
+                                    controls=[
+                                        ft.Icon(ft.Icons.EMAIL),
+                                        ft.Column(expand = True,controls=[
+                                            ft.Text('ایمیل'),
+                                            ft.Text('@hklmlabs@gmail.com')
+                                        ]),
+                                        ft.Icon(ft.Icons.CHEVRON_RIGHT)
+                                    ]
+                                )
+                            ),
+                            ft.Container(
+                                expand = True,
+                                content=ft.Row(
+                                    expand = True,
+                                    rtl = True,
+                                    controls=[
+                                        ft.Icon(ft.Icons.FAVORITE),
+                                        ft.Column(expand = True, controls=[
+                                            ft.Text('گیت هاب'),
+                                            ft.Text('https://linktogithub')
+                                        ]),
+                                        ft.Icon(ft.Icons.CHEVRON_RIGHT)
+                                    ]
+                                )
+                            ),
+                        ]
                     ),
                     ft.Row(
                         expand = True,
                         controls = [
                             ft.Button(
-                                'بستن این پنجره',
+                                icon= ft.Icon(ft.Icons.FAVORITE, color='white'),
+                                content='پشتیبانی',
                                 on_click = about_us_close,
                                 color='white',
                                 bgcolor="#7C4DFF",
                                 expand = True
                             ),
                             ft.Button(
-                                'درگاه حمایت مالی',
+                                icon= ft.Icon(ft.Icons.MONEY, color='white'),
+                                content='درگاه حمایت مالی',
                                 color = 'white',
                                 bgcolor = "#7C4DFF",
                                 expand = True,
