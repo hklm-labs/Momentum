@@ -388,9 +388,18 @@ def reports_view(page: ft.Page, app_core):
             content = ft.Column(
                 controls = [
                     ft.Row(
+                        alignment = ft.MainAxisAlignment.SPACE_BETWEEN,
                         controls = [
-                            ft.Icon(ft.Icons.EMOJI_EVENTS, color = "#7C4DFF", size=15),
+                            ft.Row(
+                                controls = [ft.Icon(ft.Icons.EMOJI_EVENTS, color = "#7C4DFF", size=15),
                             ft.Text('نشان ها' , color=ft.Colors.ON_SURFACE_VARIANT, size=15),
+                                   ]),
+                            ft.Row(
+                                spacing = 3,
+                                controls = [ft.Text('دیدن همه', color='grey', size=13),
+                                            ft.Icon(ft.Icons.CHEVRON_RIGHT, color='grey', size=13)
+                                            ]
+                            )
                         ]
                     ),
                     ft.Container(
