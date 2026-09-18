@@ -1,6 +1,7 @@
 import flet as ft
 import datetime
 from badges import check_new_badges
+from badges import show_badge
 def reports_view(page: ft.Page, app_core):
     header = ft.Container(
         content=ft.Row(
@@ -133,20 +134,22 @@ def reports_view(page: ft.Page, app_core):
             is_unlocked = badge["id"] in tsk.unlocked_badges
             icon_path = f"{badge['icon_dir']}" if is_unlocked else f"{badge['icon_dir']}_u"
             return ft.Container(
-                    border = ft.Border.all(0.5, color="grey"),
-                    border_radius = 14,
+                on_click=lambda e, b=badge, u=is_unlocked: show_badge(page, b, u),
+                ink = True,
+                border = ft.Border.all(0.5, color="grey"),
+                border_radius = 14,
+                expand = True,
+                padding = 6,
+                content = ft.Column(
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    alignment = ft.MainAxisAlignment.CENTER,
                     expand = True,
-                    padding = 6,
-                    content = ft.Column(
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        alignment = ft.MainAxisAlignment.CENTER,
-                        expand = True,
-                        margin = 8,
-                        controls = [
-                            ft.Image(src = f"{icon_path}.png", width = 40, height = 40),
-                            ft.Text(f"{badge['name']}", size=10, max_lines=1, color=ft.Colors.ON_SURFACE_VARIANT)
-                        ]
-            ))
+                    margin = 8,
+                    controls = [
+                        ft.Image(src = f"{icon_path}.png", width = 40, height = 40),
+                        ft.Text(f"{badge['name']}", size=10, max_lines=1, color=ft.Colors.ON_SURFACE_VARIANT)
+                    ]
+            )   )
 
         unlocked_badges = [b for b in all_badges if b["id"] in tsk.unlocked_badges]
         locked_badges = [b for b in all_badges if b["id"] not in tsk.unlocked_badges]
@@ -395,10 +398,11 @@ def reports_view(page: ft.Page, app_core):
                             controls=[badges_item(badge) for badge in display_badges],
                             alignment = ft.MainAxisAlignment.SPACE_BETWEEN,
                             spacing = 8,
-                            expand = True
+                            expand = True,
                         ),
                         expand = True,
-                        margin = ft.Margin.only(top=8)
+                        margin = ft.Margin.only(top=8),
+                        ink = True,
                     )
                 ]
             )
