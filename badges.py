@@ -29,19 +29,53 @@ def check_new_badges(app_core):
     return badge_list, newly_unlocked
 def show_badge(page: ft.Page, badge: dict, is_unlocked: bool):
     icon_path = f"{badge['icon_dir']}" if is_unlocked else f"{badge['icon_dir']}_u"
+    status_text = "به دست اومده" if is_unlocked else "قفله"
+    txstatus_color = "#FFD700" if is_unlocked else ft.Colors.WHITE
+    bgstatus_color = "#3D2E00" if is_unlocked else "#6B6B6B"
     badge_sheet = ft.BottomSheet(
         content = ft.Container(
+            border = ft.Border.all(1.5, "#7C4DFF"),
+            border_radius = 10,
+            gradient=ft.LinearGradient(
+                begin=ft.Alignment.TOP_CENTER,
+                end=ft.Alignment.BOTTOM_CENTER,
+                colors=[
+                    "#1A1235",
+                    bgstatus_color
+                ]
+            ),
+            expand = True,
+            height=230,
+            width = 240,
             content = ft.Column(
-                # horizontal_alignment = ft.HorizontalAlignment.CENTER,
+                expand = True,
+                horizontal_alignment = ft.CrossAxisAlignment.CENTER,
                 controls = [
                     ft.Container( content= ft.Image(
                         src = f"{icon_path}.png",
-                    )),
+                        width = 80,
+                        height = 80,
+                    ),
+                        shape = ft.BoxShape.CIRCLE,
+                    ),
                     ft.Text(
                         badge['name'],
-                        size=15
+                        size=17,
                     ),
-                    ft.Text(badge['description'])
+                    ft.Text(
+                        badge['description'],
+                        size= 13.2,
+                        max_lines = 1,
+                        no_wrap = True,
+                        overflow= ft.TextOverflow.ELLIPSIS,
+                        margin = 10,
+                        rtl = True
+                    ),
+                    ft.Text(
+                        status_text,
+                        size=16,
+                        color=txstatus_color,
+                    ),
                 ]
             )
         )
