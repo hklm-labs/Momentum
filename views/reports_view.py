@@ -2,6 +2,7 @@ import flet as ft
 import datetime
 from badges import check_new_badges
 from badges import show_badge
+from weekly_details import weekly_details
 def reports_view(page: ft.Page, app_core):
     header = ft.Container(
         content=ft.Row(
@@ -392,7 +393,7 @@ def reports_view(page: ft.Page, app_core):
                         controls = [
                             ft.Row(
                                 controls = [ft.Icon(ft.Icons.EMOJI_EVENTS, color = "#7C4DFF", size=15),
-                            ft.Text('نشان ها' , color=ft.Colors.ON_SURFACE_VARIANT, size=15),
+                            ft.Text('نشان ها' , color=ft.Colors.ON_SfcURFACE_VARIANT, size=15),
                                    ]),
                             ft.Row(
                                 spacing = 3,
