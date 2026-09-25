@@ -60,6 +60,8 @@ def weekly_details(page:ft.Page, app_core):
             )
         rows.append(
             ft.Container(
+                expand = True,
+                content =
                 ft.Column(
                     controls = [
                         ft.Text(
@@ -71,17 +73,47 @@ def weekly_details(page:ft.Page, app_core):
                         bar_track,
                         ft.Text(
                             day["label"],
-                            size = 11,
+                            size = 10.4,
                             weight = ft.FontWeight.BOLD if is_today else ft.FontWeight.NORMAL,
                         )
-                    ]
+                    ],
+                    horizontal_alignment = ft.CrossAxisAlignment.CENTER
                 )
 
             )
         )
     chart_row = ft.Container(
+        padding = ft.Padding.only(top=7),
+        border_radius = 10,
+        border = ft.Border.all(1.5, "#7C4DFF"),
+        gradient=ft.LinearGradient(
+            begin=ft.Alignment.TOP_RIGHT,
+            end=ft.Alignment.BOTTOM_LEFT,
+            colors=[
+                ft.Colors.with_opacity(0.08, "#7C4DFF"),
+                ft.Colors.SURFACE_CONTAINER_HIGH,
+            ]
+        ),
+        margin = ft.Margin.only(top=12),
+        expand = True,
         content = ft.Row(
+            alignment=ft.MainAxisAlignment.CENTER,
+            expand = True,
             controls = rows,
+            rtl = True
         )
     )
-    week_sheet = ft.BottomSheet()
+    week_sheet = ft.BottomSheet(
+        content = ft.Container(
+            ft.Column(
+                controls = [
+                    ft.Row( controls = [ft.Icon(ft.Icons.ASSIGNMENT, size=13, color="#7C4DFF"),
+                    ft.Text("آمار هفتگی", size=14, margin = ft.Margin.only(top=10))], alignment = ft.MainAxisAlignment.CENTER, rtl=True),
+                    chart_row,
+                ],
+                horizontal_alignment = ft.CrossAxisAlignment.CENTER,
+                margin = 10,
+            )
+        )
+    )
+    page.show_dialog(week_sheet)
