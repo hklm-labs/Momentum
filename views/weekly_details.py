@@ -82,6 +82,17 @@ def weekly_details(page:ft.Page, app_core):
 
             )
         )
+        overall_ratio = (total_done / total_tasks * 100) if total_tasks > 0 else 0
+        percentage_text = f"{overall_ratio:.0f}%"
+        xp_map = {"بالا": 30, "متوسط": 20, "پایین": 10}
+        saturday_str = str(saturday_of_this_week)
+        friday_str = str(saturday_of_this_week + datetime.timedelta(days=6))
+        weekly_xp = 0
+        for task in app_core.tasks:
+            if (task.is_done
+                    and task.completed_date
+                    and saturday_str <= task.completed_date <= friday_str):
+                weekly_xp += xp_map.get(task.task_pio, 0)
     chart_row = ft.Container(
         padding = ft.Padding.only(top=7),
         border_radius = 10,
@@ -95,7 +106,6 @@ def weekly_details(page:ft.Page, app_core):
             ]
         ),
         margin = ft.Margin.only(top=12),
-        expand = True,
         content = ft.Row(
             alignment=ft.MainAxisAlignment.CENTER,
             expand = True,
@@ -103,6 +113,38 @@ def weekly_details(page:ft.Page, app_core):
             rtl = True
         )
     )
+    def this_week_stats(title, icon, icon_color, data, data_color):
+        return ft.Container(
+            expand = True,
+            border = ft.Border.all(1.5, "#7C4DFF"),
+            border_radius = 10,
+            gradient=ft.LinearGradient(
+                begin=ft.Alignment.TOP_RIGHT,
+                end=ft.Alignment.BOTTOM_LEFT,
+                colors=[
+                    ft.Colors.with_opacity(0.08, "#7C4DFF"),
+                    ft.Colors.SURFACE_CONTAINER_HIGH,
+                ]
+            ),
+            content=ft.Column(
+                horizontal_alignment = ft.CrossAxisAlignment.CENTER,
+                expand = True,
+                controls = [
+                    ft.Row(controls = [
+                        ft.Text(title, color=ft.Colors.ON_SURFACE_VARIANT, size=14.5, weight=ft.FontWeight.BOLD),
+                        ft.Icon(icon, icon_color, size=14),
+                    ],
+                    alignment = ft.MainAxisAlignment.CENTER,
+                    spacing = 3
+                    ),
+                    ft.Text(
+                        data,
+                        size = 13.4,
+                        color = data_color
+                    )
+                ]
+            )
+        )
     week_sheet = ft.BottomSheet(
         content = ft.Container(
             ft.Column(
@@ -110,6 +152,20 @@ def weekly_details(page:ft.Page, app_core):
                     ft.Row( controls = [ft.Icon(ft.Icons.ASSIGNMENT, size=13, color="#7C4DFF"),
                     ft.Text("آمار هفتگی", size=14, margin = ft.Margin.only(top=10))], alignment = ft.MainAxisAlignment.CENTER, rtl=True),
                     chart_row,
+                    ft.Divider(height=10, color=ft.Colors.ON_SURFACE_VARIANT),
+                    ft.Column(
+                        controls = [
+                            ft.Row( controls = [
+                                this_week_stats("بهترین روز", icon=ft.Icons.STAR_ROUNDED, icon_color=ft.Colors.AMBER_400, data=best_day or "-", data_color='white'),
+                                this_week_stats("نرخ موفقیت", icon=ft.Icons.PERCENT,icon_color=ft.Colors.GREEN, data=f"{int(overall_ratio)}%",data_color="GREEN"),
+                            ]),
+                            ft.Row(
+                                controls = [
+                                    this_week_stats("تعداد کار انجام شده", icon=ft.Icons.TRENDING_UP,icon_color=ft.Colors.BLUE, data=total_done, data_color='BLUE'),
+                                    this_week_stats("xp", icon=ft.Icons.MILITARY_TECH,icon_color=ft.Colors.PURPLE, data=weekly_xp,data_color='#FFD700'),
+                                ])
+                        ]
+                    )
                 ],
                 horizontal_alignment = ft.CrossAxisAlignment.CENTER,
                 margin = 10,
