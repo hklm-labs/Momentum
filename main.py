@@ -9,7 +9,7 @@ from views.reports_view import reports_view
 from views.overdue_bottom_sheet import overdue_bottom_sheet
 from badges import check_new_badges
 class Task:
-    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None, ):
+    def __init__(self, task_date,task_time, task_id, task_name, task_pio, task_owner, is_done=False, completed_date=None, repeat=None, next_task_id=None):
         self.task_id = task_id
         self.task_name = task_name
         self.task_date = task_date
@@ -18,10 +18,8 @@ class Task:
         self.task_owner = task_owner
         self.is_done = is_done
         self.completed_date = completed_date
-
-
-    # def show(self):
-    #     print(self.task_name, self.task_pio, self.task_owner, self.is_done)
+        self.repeat = repeat
+        self.next_task_id = next_task_id
 
 class App:
     def load_tasks_from_json(self):
@@ -40,6 +38,8 @@ class App:
                             task_owner=item['task_owner'],
                             is_done=item["is_done"],
                             completed_date=item.get('completed_date'),
+                            repeat = item.get("repeat"),
+                            next_task_id = item.get("next_task_id")
                         )
                         self.tasks.append(task)
                     self.task_id = data.get('max_id', 0) + 1
@@ -70,6 +70,8 @@ class App:
                     'task_time': task.task_time,
                     'task_date': task.task_date,
                     'completed_date': task.completed_date,
+                    'repeat': task.repeat,
+                    'next_task_id': task.next_task_id
                 })
             final_data = {
                 'tasks': tasks_list,
@@ -109,12 +111,28 @@ class App:
         for task in self.tasks:
             task.show()
 
-    def add_task(self, name, pio, owner, date, time):
-        new_task = Task(date, time, self.task_id, name, pio, owner)
+    def add_task(self, name, pio, owner, date, time, repeat=None):
+        new_task = Task(date, time, self.task_id, name, pio, owner, repeat=repeat)
         self.tasks.append(new_task)
         self.task_id += 1
         self.save_task_to_json()
-
+    def spawn_next(self, t):
+        if not t.repeat or t.next_task_id:
+            return
+        new_task = Task(calc_next_date(t.task_date, t.repeat), t.task_time,
+                        self.task_id, t.task_name, t.task_pio, t.task_owner,
+                        repeat=t.repeat)
+        self.tasks.append(new_task)
+        t.next_task_id = self.task_id
+        self.task_id += 1
+    def undo_spawn(self, t):
+        if t.next_task_id is None:
+            return
+        before = len(self.tasks)
+        self.tasks = [x for x in self.tasks
+                      if not (x.task_id == t.next_task_id and not x.is_done)]
+        if len(self.tasks) < before:
+            t.next_task_id = None
     def complete_task(self, task_id):
         for task in self.tasks:
             if task.task_id == task_id:
@@ -277,6 +295,14 @@ def is_overdue(tsk):
     task_date = datetime.datetime.strptime(tsk.task_date, "%Y-%m-%d").date()
     if tsk.is_done == False and task_date < today_str:
         return True
+def calc_next_date(date_str, repeat):
+    d = datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
+    today = datetime.date.today()
+    step = datetime.timedelta(days=1 if repeat == "daily" else 7)
+    d += step
+    while d <= today:
+        d+= step
+    return str(d)
 def create_streak_dashboard(tsk, page=None):
     today_str = str(datetime.date.today())
     streak_status = tsk.last_done_date == today_str
@@ -627,6 +653,10 @@ def main(page: ft.Page):
             def toggle_checkbox(t, e):
                 t.is_done = e.control.value
                 t.completed_date = str(datetime.date.today()) if t.is_done else None
+                if t.is_done:
+                    tsk.spawn_next(t)
+                else:
+                    tsk.undo_spawn(t)
                 today = str(datetime.date.today())
                 xp_cap = 150
 
@@ -827,14 +857,16 @@ def main(page: ft.Page):
             name = task_name_input.value
             priority = pio_dropdown.value if pio_dropdown.value else 'متوسط'
             owner = "User"
+            repeat = None if repeat_dropdown.value in (None, 'none') else repeat_dropdown.value
             if name:
                 if task_to_edit:
                     task_to_edit.task_name = name
                     task_to_edit.task_pio = priority
                     task_to_edit.task_date = selected_date['value']
                     task_to_edit.task_time = selected_time['value']
+                    task_to_edit.repeat = repeat
                 else:
-                    tsk.add_task(name=name, pio=priority, owner=owner, date=selected_date['value'], time=selected_time['value'])
+                    tsk.add_task(name=name, pio=priority, owner=owner, date=selected_date['value'], time=selected_time['value'], repeat=repeat)
                 update_task_view()
                 bottom_sheet.open = False
                 page.update()
@@ -858,6 +890,17 @@ def main(page: ft.Page):
                         ),
                                 ft.Row(
                                     controls = [
+                                        repeat_dropdown := ft.Dropdown(
+                                            rtl=True,
+                                            border=ft.OutlineInputBorder(border_radius=13),
+                                            expand=3,
+                                            value = (task_to_edit.repeat or 'none') if task_to_edit else 'none',
+                                            options=[
+                                                ft.dropdown.Option(key = 'none', text="بدون تکرار"),
+                                                ft.dropdown.Option(key = 'daily', text="روزانه"),
+                                                ft.dropdown.Option(key = 'weekly', text = "هفتگی")
+                                            ]
+                                        ),
                                         pio_dropdown := ft.Dropdown(
                                             rtl=True,
                                             label=ft.Text('اولویت', size=14, text_align=ft.TextAlign.CENTER),
@@ -869,7 +912,7 @@ def main(page: ft.Page):
                                             ],
                                             border=ft.OutlineInputBorder(border_radius=13),
                                             height=50,
-                                            expand=True,
+                                            expand= 7,
                                         ),
                                     ],
                                 ),
