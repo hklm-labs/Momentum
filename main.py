@@ -873,11 +873,17 @@ def main(page: ft.Page):
             repeat = None if repeat_dropdown.value in (None, 'none') else repeat_dropdown.value
             if name:
                 if task_to_edit:
+                    old_repeat = task_to_edit.repeat
                     task_to_edit.task_name = name
                     task_to_edit.task_pio = priority
                     task_to_edit.task_date = selected_date['value']
                     task_to_edit.task_time = selected_time['value']
                     task_to_edit.repeat = repeat
+                    if task_to_edit.is_done and repeat != old_repeat:
+                        tsk.undo_spawn(task_to_edit)
+                    if repeat:
+                        tsk.spawn_next(task_to_edit)
+                    tsk.save_task_to_json()
                 else:
                     tsk.add_task(name=name, pio=priority, owner=owner, date=selected_date['value'], time=selected_time['value'], repeat=repeat)
                 update_task_view()
