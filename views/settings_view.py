@@ -35,8 +35,9 @@ def settings_view(page: ft.Page, app_core):
     def about_us_button(e):
         page.show_dialog(about_us)
         page.update()
-    def about_us_close(e):
-        about_us.open = False
+
+    async def open_support(e):
+        await ft.UrlLauncher().launch_url("https://flet.dev")
     about_us = ft.BottomSheet(
         content =
         ft.Container(
@@ -123,7 +124,7 @@ def settings_view(page: ft.Page, app_core):
                             ft.Button(
                                 icon= ft.Icon(ft.Icons.FAVORITE, color='white'),
                                 content='پشتیبانی',
-                                on_click = about_us_close,
+                                on_click = open_support,
                                 color='white',
                                 bgcolor="#7C4DFF",
                                 expand = True

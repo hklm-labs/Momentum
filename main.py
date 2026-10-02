@@ -780,7 +780,7 @@ def main(page: ft.Page):
                                     ),
                                     bgcolor=pio_bg,
                                     padding=ft.Padding(10, 4, 10, 4),
-                                    border_radius=15,
+                                    border_radius= 15,
                                 )
                             ],
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -850,9 +850,8 @@ def main(page: ft.Page):
                                     hint_text='افزودن کار جدید',
                                     prefix_icon=ft.Icons.ADD,
                                     rtl=True,
-                                    border_radius=13,
+                                    border=ft.OutlineInputBorder(border_radius=13,side=ft.BorderSide(color=ft.Colors.TRANSPARENT,width=0)),
                                     bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-                                    border_color=ft.Colors.TRANSPARENT,
                                     expand=True
                                 ),
                             ],
@@ -868,7 +867,7 @@ def main(page: ft.Page):
                                                 ft.dropdown.Option("متوسط"),
                                                 ft.dropdown.Option("پایین"),
                                             ],
-                                            border_radius=10,
+                                            border=ft.OutlineInputBorder(border_radius=13),
                                             height=50,
                                             expand=True,
                                         ),
@@ -1013,9 +1012,8 @@ def main(page: ft.Page):
     search_input = ft.TextField(
         hint_text="برای جستجو کلمه را وارد کنید..",
         prefix_icon= ft.Icon(ft.Icons.SEARCH, size=19),
-        border_radius=13,
+        border=ft.OutlineInputBorder(border_radius=13, side=ft.BorderSide(color=ft.Colors.TRANSPARENT, width=0)),
         bgcolor= ft.Colors.SURFACE_CONTAINER_HIGHEST,
-        border_color=ft.Colors.TRANSPARENT,
         height=45,
         text_size=11,
         expand=True,
@@ -1146,7 +1144,7 @@ def main(page: ft.Page):
                         bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
                         padding=12,
                         height=45,
-                        border_radius=15,
+                        border_radius = 15,
                         border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
                     ),
                     items=[
@@ -1256,4 +1254,5 @@ def main(page: ft.Page):
     page.add(header, content_area)
     page.update()
 
-ft.app(target=main)
+if __name__ == "__main__":
+    ft.run(main)
