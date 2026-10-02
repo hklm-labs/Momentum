@@ -67,7 +67,7 @@ def reports_view(page: ft.Page, app_core):
                 days=day_index - 5 if day_index >= 5 else day_index + 2)
                 date_str = str(date_of_day)
                 total_weekday_tasks = sum(1 for task in tsk.tasks if task.task_date == date_str)
-                completed_tasks = sum(1 for task in tsk.tasks if task.is_done and task.task_date == date_str)
+                completed_tasks = sum(1 for task in tsk.tasks if task.is_done and task.completed_date == date_str)
                 weekly_data.append({
                     "label": day["label"],
                     "total": total_weekday_tasks,

@@ -589,6 +589,12 @@ def main(page: ft.Page):
         ),
         padding=ft.Padding(10, 20, 15, 10)
     )
+    def list_title(title, count):
+        return ft.Container(
+            content = ft.Text(f"{title}({count}):", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.with_opacity(0.7, ft.Colors.ON_SURFACE_VARIANT)),
+            alignment=ft.Alignment.CENTER,
+            padding = ft.Padding(top=5 ,bottom=5)
+        )
     def update_task_view():
         new_user_info = tsk.get_user_tier()
         header_tier_icon.src = f"{new_user_info['icon_dir']}.png"
@@ -612,6 +618,7 @@ def main(page: ft.Page):
             pio_order = {'بالا': 1, 'متوسط': 2, 'پایین': 3}
             tsk.tasks.sort(key=lambda x: (x.is_done, pio_order.get(x.task_pio, 4)))
         today_str = datetime.date.today().strftime("%Y-%m-%d")
+        pending_cards, done_cards = [], []
         for task in tsk.tasks:
             if filters['hide_done'] and task.is_done:
                 continue
@@ -830,8 +837,14 @@ def main(page: ft.Page):
                 padding=15,
                 border_radius=12,
             )
-            task_container.controls.append(new_card)
-            new_cards.append(new_card)
+            (done_cards if task.is_done else pending_cards).append(new_card)
+        if pending_cards:
+            task_container.controls.append(list_title("انجام نشده", len(pending_cards)))
+            task_container.controls.extend(pending_cards)
+        if done_cards:
+            task_container.controls.append(list_title("انجام شده", len(done_cards)))
+            task_container.controls.extend(done_cards)
+        new_cards = pending_cards + done_cards
         page.run_task(reveal_task_cards, new_cards)
         page.update()
     async def reveal_task_cards(cards):

@@ -25,7 +25,7 @@ def weekly_details(page:ft.Page, app_core):
             days=idx - 5 if idx >= 5 else idx + 2
         )
         date_str = str(date_of_day)
-        day_tasks = [t for t in app_core.tasks if t.task_date == date_str]
+        day_tasks = [t for t in app_core.tasks if t.completed_date == date_str]
         done = sum (1 for t in day_tasks if t.is_done)
         total = len(day_tasks)
         total_done += done
