@@ -4,7 +4,7 @@ A gamified, Persian-language (RTL) daily task-management app built with [Flet](h
 
 > **Status:** Development halted by the original author at **v0.6.8**. The code is published here in case someone wants to pick it up and keep going — issues, forks, and PRs are welcome.
 
-##Screenshots
+## Screenshots
 ![Home screen](screenshots/home.jpg)
 ![Reports screen](screenshots/reports.jpg)
 ![Home screen2](screenshots/home2.jpg)
