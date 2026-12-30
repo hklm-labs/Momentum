@@ -8,7 +8,7 @@ A gamified, Persian-language (RTL) daily task-management app built with [Flet](h
 ![Home screen](screenshots/home.jpg)
 ![Reports screen](screenshots/reports.jpg)
 ![Home screen2](screenshots/home2.jpg)
-![AboutUs_screen](screenshots/abous_us.jpg)
+![AboutUs_screen](screenshots/about_us.jpg)
 ![Overduedtasks_bottomsheet](screenshots/overdued-bottomsheet.jpg)
 
 ## Features
