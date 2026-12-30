@@ -4,6 +4,13 @@ A gamified, Persian-language (RTL) daily task-management app built with [Flet](h
 
 > **Status:** Development halted by the original author at **v0.6.8**. The code is published here in case someone wants to pick it up and keep going — issues, forks, and PRs are welcome.
 
+##Screenshots
+![Home screen](screenshots/home.jpg)
+![Reports screen](screenshots/reports.jpg)
+![Home screen2](screenshots/home2.jpg)
+![AboutUs_screen](screenshots/abous_us.jpg)
+![Overduedtasks_bottomsheet](screenshots/overdued-bottomsheet.jpg)
+
 ## Features
 
 - **Task management** — add, edit, delete, and complete tasks with priority, owner, date, and time
@@ -61,8 +68,7 @@ These were left unfinished when development was halted:
 
 ## Contributing
 
-This project has no active maintainer right now. If you'd like to continue it, feel free to fork and open a pull request. MIT license has been set— check with the repo owner before assuming usage rights.
-
+This project has no active maintainer right now. If you'd like to continue it, feel free to fork and open a pull request. MIT license has been set. Contributions are welcome under the terms of the MIT License.
 ## Contact
 
 - Email: `hklm.labs@gmail.com`
