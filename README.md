@@ -61,7 +61,7 @@ These were left unfinished when development was halted:
 
 ## Contributing
 
-This project has no active maintainer right now. If you'd like to continue it, feel free to fork and open a pull request. No contribution guidelines or license have been set yet — check with the repo owner before assuming usage rights.
+This project has no active maintainer right now. If you'd like to continue it, feel free to fork and open a pull request. MIT license has been set— check with the repo owner before assuming usage rights.
 
 ## Contact
 
